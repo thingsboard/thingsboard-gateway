@@ -160,16 +160,12 @@ class RequestConnector(Connector, Thread):
     def server_side_rpc_handler(self, rpc_request) -> RPCResponse:
         self._log.debug('Received RPC request: %s', rpc_request)
 
-        rpc_method_name = None
-        try:
-            _, rpc_method_name = content["data"]["method"].split("_")
-        except (ValueError, AttributeError, KeyError):
-            pass
-
-        if rpc_method_name is not None and rpc_method_name.lower() == "startsse":
-            return [self.__start_sse_stream_rpc(connector_rpc_params)]
-        if rpc_method_name is not None and rpc_method_name.lower() == "stopsse":
-            return [self.__stop_sse_stream_rpc(connector_rpc_params)]
+        if rpc_request.rpc_type == RPCType.CONNECTOR:
+            sse_method = (rpc_request.method_name or '').lower()
+            if sse_method == "startsse":
+                return self.__sse_rpc_response(rpc_request, self.__start_sse_stream_rpc(rpc_request.params))
+            if sse_method == "stopsse":
+                return self.__sse_rpc_response(rpc_request, self.__stop_sse_stream_rpc(rpc_request.params))
 
         try:
             if rpc_request.rpc_type == RPCType.DEVICE:
@@ -182,6 +178,13 @@ class RequestConnector(Connector, Thread):
                 return self.__rpc_error_response(rpc_request, f'Invalid RPC type request: {rpc_request}')
         except Exception as e:
             return self.__rpc_error_response(rpc_request, f'Error processing RPC request {rpc_request}: {e}')
+
+    def __sse_rpc_response(self, rpc_request, result: dict) -> RPCResponse:
+        if not result.get("success"):
+            return self.__rpc_error_response(rpc_request, result.get("error", "SSE RPC failed"))
+        response = RPCResponse(rpc_request.id, device=rpc_request.device_name)
+        response.set_message(result.get("result"))
+        return response
 
     def __rpc_error_response(self, rpc_request, error_msg) -> RPCResponse:
         self._log.error(error_msg)

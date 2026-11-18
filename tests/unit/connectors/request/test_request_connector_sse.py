@@ -14,7 +14,8 @@ class RequestConnectorSseTest(TestCase):
         self.connector._RequestConnector__convert_queue = Queue()
         self.connector._RequestConnector__convert_data = self.captured.append
         self.connector._RequestConnector__active_sse_streams = {}
-        self.connector._log = SimpleNamespace(info=lambda *a, **k: None, error=lambda *a, **k: None)
+        self.connector._log = SimpleNamespace(info=lambda *a, **k: None, error=lambda *a, **k: None,
+                                              debug=lambda *a, **k: None)
         self.connector._connector_type = "request"
         self.connector._converter_log = SimpleNamespace()
         self.logger = SimpleNamespace(debug=lambda *args, **kwargs: None)
@@ -146,6 +147,36 @@ class RequestConnectorSseTest(TestCase):
 
         self.assertTrue(RequestConnector._RequestConnector__stream_sse_stopped(self.connector, request))
         self.assertFalse(self.connector._RequestConnector__stopped)
+
+    def test_server_side_rpc_handler_routes_sse_connector_rpcs(self):
+        from thingsboard_gateway.gateway.entities.rpc_request import create_rpc_request_from_dict
+
+        self.connector._RequestConnector__start_sse_stream_rpc = lambda params: {
+            "success": True, "result": {"streamId": params["streamId"]}}
+        self.connector._RequestConnector__stop_sse_stream_rpc = lambda params: {
+            "success": False, "error": "No active SSE stream found with id 'x'"}
+
+        start = create_rpc_request_from_dict(
+            {"data": {"id": 1, "method": "request_startSse", "params": {"streamId": "s1", "url": "/events"}}}, 1)
+        response = self.connector.server_side_rpc_handler(start)
+        self.assertEqual({"result": {"streamId": "s1"}}, response.message)
+
+        stop = create_rpc_request_from_dict(
+            {"data": {"id": 2, "method": "request_stopSse", "params": {"streamId": "x"}}}, 2)
+        response = self.connector.server_side_rpc_handler(stop)
+        self.assertIn("error", response.message)
+
+    def test_server_side_rpc_handler_does_not_raise_for_device_rpc(self):
+        from thingsboard_gateway.gateway.entities.rpc_request import create_rpc_request_from_dict
+
+        self.connector._RequestConnector__rpc_requests = []
+        self.connector._log = SimpleNamespace(
+            info=lambda *a, **k: None, error=lambda *a, **k: None, debug=lambda *a, **k: None)
+        rpc = create_rpc_request_from_dict(
+            {"device": "Dev", "data": {"id": 3, "method": "commit", "params": None}})
+        response = self.connector.server_side_rpc_handler(rpc)
+        self.assertEqual("Dev", response.device_name)
+        self.assertIn("error", response.message)
 
     def test_start_sse_stream_rpc_requires_url(self):
         result = RequestConnector._RequestConnector__start_sse_stream_rpc(self.connector, {})

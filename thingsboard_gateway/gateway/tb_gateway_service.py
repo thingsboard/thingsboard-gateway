@@ -1641,6 +1641,7 @@ class TBGatewayService:
             rpc_request = create_rpc_request_from_dict(content,
                                                        gateway_or_connector_req_id=gateway_or_connector_req_id)
 
+            log.debug("Received RPC request: %s", rpc_request)
             response = None
             if rpc_request.rpc_type in (RPCType.DEVICE, RPCType.RESERVED):
                 self.__rpc_to_devices_queue.put((rpc_request, monotonic()))
@@ -1699,6 +1700,8 @@ class TBGatewayService:
 
                 devices = self.get_devices()
                 if rpc_request.device_name not in devices:
+                    log.debug("RPC %s: device '%s' not connected yet (known: %s), requeue",
+                              rpc_request.id, rpc_request.device_name, list(devices.keys()))
                     self.__rpc_to_devices_queue.put((rpc_request, received_time))
                     continue
 
@@ -1719,6 +1722,8 @@ class TBGatewayService:
                                         dumps(response.message))
             except (TimeoutError, Empty):
                 self.stop_event.wait(.1)
+            except Exception as e:
+                log.exception("Error in RPC to devices processing", exc_info=e)
 
     def _process_rpc_to_gateway(self, rpc_request):
         log.info("Received RPC request to the gateway, id: %s, method: %s",
