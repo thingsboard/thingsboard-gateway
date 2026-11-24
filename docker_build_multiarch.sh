@@ -63,7 +63,7 @@ set -e
 # ─── Configurable Defaults ────────────────────────────────────────────────
 DOCKERFILE_PATH="docker/Dockerfile"
 CONTEXT="."
-TAG="3.8.6.1-AM"
+TAG="3.8.6.2-AM"
 DEFAULT_IMAGE="tb-gateway"
 BUILDER_NAME="multiarch-builder"
 
