@@ -72,10 +72,13 @@ class RequestConnector(Connector, Thread):
         security_cfg = self.__config.get("security", {})
         security_type = security_cfg.get("type")
         self.__security = None
+        self.__cert = None
         if security_type == "basic":
             self.__security = self._get_basic_auth(security_cfg)
         elif security_type == "oauth2":
             self.__security = OAuth2ClientCredentialsAuth.from_config(security_cfg, self._log, self.__ssl_verify)
+        elif security_type == "cert":
+            self.__cert = self._get_client_cert(security_cfg)
 
         self.__host = None
         self.__service_headers = {}
@@ -107,6 +110,18 @@ class RequestConnector(Connector, Thread):
                 return None
 
         return HTTPBasicAuth(username, password)
+
+    @staticmethod
+    def _get_client_cert(security_config):
+        cert = security_config.get("cert")
+        if not cert:
+            raise ValueError('Missing required parameter "cert" for cert security')
+
+        key = security_config.get("key")
+        if key:
+            return cert, key
+
+        return cert
 
     def run(self):
         while not self.__stopped:
@@ -426,6 +441,7 @@ class RequestConnector(Connector, Thread):
             "allow_redirects": request["config"].get("allowRedirects", False),
             "verify": self.__ssl_verify,
             "auth": self.__security,
+            "cert": self.__cert,
             "data": request["config"].get("data", {})
         }
         logger.debug("Full url request has been formed - %s", url)
