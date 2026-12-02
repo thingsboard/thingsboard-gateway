@@ -68,7 +68,7 @@ class RequestConnector(Connector, Thread):
                                           enable_remote_logging=self.__config.get('enableRemoteLogging', False),
                                           is_converter_logger=True, attr_name=self.name)
 
-        self.__ssl_verify = self.__config.get("SSLVerify", False)
+        self.__ssl_verify = self.__config.get("SSLVerify", True)
         self.__security, self.__cert = self._get_security(self.__config.get("security", {}))
 
         self.__host = None
