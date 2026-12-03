@@ -14,7 +14,6 @@
 
 import asyncio
 from dataclasses import dataclass
-from socket import gethostbyname
 
 from puresnmp.adt import Message
 from puresnmp.pdu import GetResponse, InformRequest, PDUContent, Trap
@@ -48,11 +47,11 @@ class SNMPTrap:
 
 
 class SNMPTrapReceiver(asyncio.DatagramProtocol):
-    def __init__(self, devices, logger, callback):
+    def __init__(self, device_addresses, logger, callback):
         super().__init__()
         self.__log = logger
         self.__callback = callback
-        self.__devices_by_ip = self.__group_devices_by_ip(devices)
+        self.__devices_by_ip = self.__group_devices_by_ip(device_addresses)
         self.__transport = None
         self.__remote_engines = SNMPRemoteEngines()
 
@@ -265,19 +264,18 @@ class SNMPTrapReceiver(asyncio.DatagramProtocol):
 
         return None
 
-    def __group_devices_by_ip(self, devices):
+    def __group_devices_by_ip(self, device_addresses):
         devices_by_ip = {}
-        for device in devices:
+        for device, address in device_addresses:
             device["trap_entries"] = self.__get_trap_entries(device)
             if not device["trap_entries"]:
                 continue
 
-            try:
-                ip = gethostbyname(device["ip"])
-                devices_by_ip.setdefault(ip, []).append(device)
-            except OSError as e:
+            if isinstance(address, Exception):
                 self.__log.error("Device \"%s\" will not receive SNMP traps, cannot resolve \"%s\": %s",
-                                 device["deviceName"], device["ip"], e)
+                                 device["deviceName"], device.get("ip"), address)
+                continue
+            devices_by_ip.setdefault(address, []).append(device)
 
         return devices_by_ip
 

@@ -13,10 +13,12 @@
 #     limitations under the License.
 
 import asyncio
+from concurrent.futures import CancelledError as FutureCancelledError, Future as ConcurrentFuture
 from concurrent.futures import TimeoutError as FutureTimeoutError
+from ipaddress import IPv4Address
 from random import choice
 from re import fullmatch
-from socket import gaierror, gethostbyname
+from socket import AF_INET, gaierror, getaddrinfo
 from string import ascii_lowercase
 from threading import Event, Thread
 from time import monotonic, time
@@ -168,8 +170,20 @@ class SNMPConnector(Connector, Thread):
             self.__loop.run_until_complete(self._run())
         except Exception as e:
             self._log.exception(e)
+        finally:
+            self.__cancel_pending_tasks()
+            self.__loop.close()
+
+    def __cancel_pending_tasks(self):
+        pending_tasks = asyncio.all_tasks(self.__loop)
+        while pending_tasks:
+            for task in pending_tasks:
+                task.cancel()
+            self.__loop.run_until_complete(asyncio.gather(*pending_tasks, return_exceptions=True))
+            pending_tasks = asyncio.all_tasks(self.__loop)
 
     async def _run(self):
+        poll_tasks = {}
         try:
             self.__trap_transport = await self.__start_trap_listener()
             if self.__trap_transport is None:
@@ -177,11 +191,14 @@ class SNMPConnector(Connector, Thread):
             polling_devices = [device for device in self.__devices if self.__has_polling_entries(device)]
             while not self.__stopped:
                 current_time = time() * 1000
-                for device in polling_devices:
+                for index, device in enumerate(polling_devices):
+                    poll_task = poll_tasks.get(index)
+                    if poll_task is not None and not poll_task.done():
+                        continue
                     try:
                         if device.get("previous_poll_time", 0) + device.get("pollPeriod", 10000) < current_time:
                             device["previous_poll_time"] = current_time
-                            await self.__process_data(device)
+                            poll_tasks[index] = self.__loop.create_task(self.__poll_device(device))
                     except Exception as e:
                         self._log.exception(e)
                 if self.__stopped:
@@ -190,14 +207,37 @@ class SNMPConnector(Connector, Thread):
                     await asyncio.sleep(.2)
         finally:
             await self.__close_trap_listener()
+            await self.__cancel_poll_tasks(list(poll_tasks.values()))
+
+    async def __poll_device(self, device):
+        try:
+            await self.__process_data(device)
+        except Exception as e:
+            self._log.exception(e)
+
+    @staticmethod
+    async def __cancel_poll_tasks(poll_tasks):
+        for poll_task in poll_tasks:
+            poll_task.cancel()
+        await asyncio.gather(*poll_tasks, return_exceptions=True)
 
     @staticmethod
     def __has_polling_entries(device):
         entries = device.get("attributes", []) + device.get("telemetry", [])
         return any(str(entry.get("method", "")).lower() != "trap" for entry in entries)
 
+    @staticmethod
+    def __has_trap_entries(device):
+        entries = device.get("attributes", []) + device.get("telemetry", [])
+        return any(str(entry.get("method", "")).lower() == "trap" for entry in entries)
+
     async def __start_trap_listener(self):
-        receiver = SNMPTrapReceiver(self.__devices, self._log, self.__process_trap)
+        trap_devices = [device for device in self.__devices if self.__has_trap_entries(device)]
+        addresses = await asyncio.gather(*(self.__resolve_host(device.get("ip")) for device in trap_devices),
+                                         return_exceptions=True)
+        if self.__stopped:
+            return None
+        receiver = SNMPTrapReceiver(list(zip(trap_devices, addresses)), self._log, self.__process_trap)
         if not receiver.has_devices:
             return None
 
@@ -229,8 +269,16 @@ class SNMPConnector(Connector, Thread):
             self.collect_statistic_and_send(self.get_name(), self.get_id(), converted_data)
 
     def close(self):
+        if self.__stopped:
+            return
+
         self.__stopped = True
         self._connected = False
+        self.__stop_trap_listener()
+        self._converter_log.stop()
+        self._log.stop()
+
+    def __stop_trap_listener(self):
         if self.__trap_listener_closed.is_set():
             return
 
@@ -263,10 +311,11 @@ class SNMPConnector(Connector, Thread):
 
     async def __process_data(self, device):
         try:
-            common_parameters = self.__get_common_parameters(device)
+            ip = await self.__resolve_host(device["ip"])
         except gaierror as e:
             self._log.error("Cannot resolve host \"%s\" of device \"%s\": %s", device["ip"], device["deviceName"], e)
             return
+        common_parameters = self.__get_common_parameters(device, ip)
         v3_client = None
         v3_client_created_at = 0
         device_responses = {}
@@ -353,6 +402,10 @@ class SNMPConnector(Connector, Thread):
 
         with client.client.reconfigure(**self.__get_request_settings(common_parameters, datatype_config)):
             return await self.__execute_method(method, datatype_config, client)
+
+    async def __process_device_methods(self, device, method, common_parameters, datatype_config):
+        ip = await self.__resolve_host(device["ip"])
+        return await self.__process_methods(method, {**common_parameters, "ip": ip}, datatype_config)
 
     @staticmethod
     def __get_request_settings(common_parameters, datatype_config):
@@ -460,10 +513,37 @@ class SNMPConnector(Connector, Thread):
             community = datatype_config["community"]
         return credentials_type(community)
 
+    async def __resolve_host(self, host):
+        if self.__is_ipv4_address(host):
+            return host
+        resolution = ConcurrentFuture()
+        Thread(target=self.__resolve_in_thread, args=(host, resolution), daemon=True).start()
+        addresses = await asyncio.wrap_future(resolution)
+        return addresses[0][4][0]
+
     @staticmethod
-    def __get_common_parameters(device):
+    def __is_ipv4_address(host):
+        try:
+            IPv4Address(str(host))
+            return True
+        except ValueError:
+            return False
+
+    @staticmethod
+    def __resolve_in_thread(host, resolution):
+        if not resolution.set_running_or_notify_cancel():
+            return
+        try:
+            resolution.set_result(getaddrinfo(host, None, family=AF_INET))
+        except gaierror as e:
+            resolution.set_exception(e)
+        except Exception as e:
+            resolution.set_exception(gaierror(str(e)))
+
+    @staticmethod
+    def __get_common_parameters(device, ip=None):
         v3_security = device.get("v3_security")
-        return {"ip": gethostbyname(device["ip"]),
+        return {"ip": ip,
                 "port": device.get("port", 161),
                 "timeout": device.get("timeout", 6),
                 "retries": device.get("retries", 10),
@@ -494,8 +574,8 @@ class SNMPConnector(Connector, Thread):
                             attribute_request_config, {"params": value, "attribute": value})
                         downlink_config = {**attribute_request_config, result_key: converted_value}
                         result = self.__run_coroutine(
-                            self.__process_methods(attribute_request_config["method"], common_parameters,
-                                                   downlink_config),
+                            self.__process_device_methods(device, attribute_request_config["method"],
+                                                          common_parameters, downlink_config),
                             min(self.__get_total_timeout(common_parameters, attribute_request_config),
                                 ON_ATTRIBUTE_UPDATE_DEFAULT_TIMEOUT))
                         self._log.debug(
@@ -511,6 +591,9 @@ class SNMPConnector(Connector, Thread):
                             content.get("device"), format_snmp_error(e))
         except FutureTimeoutError:
             self._log.error("Timeout waiting for attribute update response from device \"%s\"", content.get("device"))
+        except gaierror as e:
+            self._log.error("Cannot resolve host \"%s\" of device \"%s\" on attribute update: %s",
+                            device["ip"], content.get("device"), e)
         except OSError as e:
             self._log.error("Connection error on attribute update for device \"%s\": %s", content.get("device"), e)
         except Exception as e:
@@ -522,12 +605,24 @@ class SNMPConnector(Connector, Thread):
             return device_filter[0]
 
     def __run_coroutine(self, coroutine, timeout):
-        future = asyncio.run_coroutine_threadsafe(coroutine, self.__loop)
+        if self.__stopped:
+            coroutine.close()
+            raise self.__stopped_error()
+        try:
+            future = asyncio.run_coroutine_threadsafe(coroutine, self.__loop)
+        except RuntimeError:
+            coroutine.close()
+            raise self.__stopped_error()
         try:
             return future.result(timeout)
         except FutureTimeoutError:
             future.cancel()
             raise
+        except FutureCancelledError:
+            raise self.__stopped_error()
+
+    def __stopped_error(self):
+        return ConnectionError(f"Connector \"{self.get_name()}\" is stopped")
 
     def server_side_rpc_handler(self, rpc_request) -> RPCResponse:
         self._log.debug('Received RPC request: %s', rpc_request)
@@ -598,9 +693,10 @@ class SNMPConnector(Connector, Thread):
         timeout = min(self.__get_total_timeout(common_parameters, rpc_config), float(rpc_request.timeout))
 
         try:
-            result = self.__run_coroutine(self.__process_methods(rpc_config["method"],
-                                                                 common_parameters,
-                                                                 downlink_config),
+            result = self.__run_coroutine(self.__process_device_methods(device,
+                                                                        rpc_config["method"],
+                                                                        common_parameters,
+                                                                        downlink_config),
                                           timeout)
         except FutureTimeoutError:
             return self.__rpc_error_response(
@@ -609,6 +705,9 @@ class SNMPConnector(Connector, Thread):
         except SNMPTimeoutException:
             return self.__rpc_error_response(
                 rpc_request, f'Timeout exception on connection to device {device["deviceName"]}')
+        except gaierror as e:
+            return self.__rpc_error_response(
+                rpc_request, f'Cannot resolve host "{device["ip"]}" of device {device["deviceName"]}: {e}')
         except OSError as e:
             return self.__rpc_error_response(rpc_request, f'Connection error on device {device["deviceName"]}: {e}')
 
