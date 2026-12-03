@@ -311,15 +311,18 @@ class XMPPConnector(Connector, Thread):
             device_jid = self._available_device.get(content['device'])
             if not device_jid:
                 self.__log.error('Device not found')
+                return
 
             attr_updates = self._devices[device_jid].attribute_updates
             for key, value in content['data'].items():
                 for attr_conf in attr_updates:
                     if attr_conf['attributeOnThingsBoard'] == key:
                         data_to_send = attr_conf['valueExpression'].replace('${attributeKey}', key).replace(
-                            '${attributeValue}', value)
+                            '${attributeValue}', str(value))
                         self._send_message(device_jid, data_to_send)
                         return
+                else:
+                    self.__log.debug('No attribute update configuration found for key %s', key)
         except KeyError as e:
             self.__log.error('Key not found %s during processing attribute update', e)
 
