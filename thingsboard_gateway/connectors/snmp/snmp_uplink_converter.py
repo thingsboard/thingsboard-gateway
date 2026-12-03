@@ -11,10 +11,8 @@
 #     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #     See the License for the specific language governing permissions and
 #     limitations under the License.
-from datetime import timedelta
-from ipaddress import IPv4Address, IPv6Address
-
 from thingsboard_gateway.connectors.converter import Converter
+from thingsboard_gateway.connectors.snmp.utils import to_json_safe
 from thingsboard_gateway.gateway.constants import REPORT_STRATEGY_PARAMETER
 from thingsboard_gateway.gateway.entities.converted_data import ConvertedData
 from thingsboard_gateway.gateway.entities.report_strategy_config import ReportStrategyConfig
@@ -48,28 +46,7 @@ class SNMPUplinkConverter(Converter):
                 for datatype_config in config.get(datatype, []):
                     data_key = datatype_config.get("key")
                     item_data = data.get(data_key)
-                    value = None
-                    if isinstance(item_data, dict):
-                        value = {str(k): str(v) for k, v in item_data.items()}
-                    elif isinstance(item_data, list):
-                        if isinstance(item_data[0], str):
-                            value = ','.join(item_data)
-                        elif isinstance(item_data[0], dict):
-                            res = {}
-                            for item in item_data:
-                                res.update(**item)
-                            value = {str(k): str(v) for k, v in res.items()}
-                    elif isinstance(item_data, str):
-                        value = item_data
-                    elif isinstance(item_data, bytes):
-                        value = item_data.decode("UTF-8")
-                    elif isinstance(item_data, timedelta):
-                        value = item_data.total_seconds()
-                    elif isinstance(item_data, (IPv4Address, IPv6Address)):
-                        value = str(item_data)
-                    else:
-                        value = item_data
-
+                    value = to_json_safe(item_data)
                     if value is not None:
                         datapoint_key = TBUtility.convert_key_to_datapoint_key(data_key, device_report_strategy,
                                                                                datatype_config, self._log)
