@@ -21,7 +21,6 @@ from string import ascii_lowercase
 from sys import version_info
 from threading import Thread
 from time import sleep
-from packaging import version
 
 from thingsboard_gateway.connectors.connector import Connector
 from thingsboard_gateway.connectors.xmpp.device import Device
@@ -34,27 +33,13 @@ from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-installation_required = False
-required_version = '1.17.0'
 required_python_version = (3, 11)
-force_install = False
 
 if version_info < required_python_version:
     raise ImportError(f"XMPP connector requires Python {required_python_version[0]}.{required_python_version[1]} "
                       f"or higher, current version is {version_info[0]}.{version_info[1]}")
 
-try:
-    from slixmpp import __version__ as slixmpp_version
-
-    if version.parse(slixmpp_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print("Slixmpp library not found - installing...")
-    TBUtility.install_package("slixmpp", required_version, force_install=force_install)
+TBUtility.install_package_version('slixmpp', '1.17.0')
 
 from slixmpp import ClientXMPP  # noqa: E402
 from slixmpp.exceptions import IqError, IqTimeout  # noqa: E402

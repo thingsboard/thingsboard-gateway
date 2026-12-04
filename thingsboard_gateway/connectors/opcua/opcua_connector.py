@@ -38,26 +38,7 @@ from thingsboard_gateway.tb_utility.tb_loader import TBModuleLoader
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 
-# Try import asyncua library or install it and import
-installation_required = False
-required_version = '1.1.5'
-force_install = False
-
-from packaging import version
-
-try:
-    from asyncua import __version__ as asyncua_version
-
-    if version.parse(asyncua_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print("OPC-UA library not found")
-    TBUtility.install_package("asyncua", required_version, force_install=force_install)
+TBUtility.install_package_version('asyncua', '1.1.5')
 
 import asyncua
 from asyncua import ua, Node

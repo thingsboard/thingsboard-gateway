@@ -46,25 +46,7 @@ from thingsboard_gateway.tb_utility.tb_loader import TBModuleLoader
 from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-# Try import puresnmp library or install it and import
-installation_required = False
-# 2.0.2 rejects SNMPv3 responses without the requested authentication/privacy
-required_version = '2.0.2'
 required_crypto_version = '1.0.1.post1'
-force_install = False
-
-try:
-    from puresnmp import __version__ as puresnmp_version
-
-    if version.parse(puresnmp_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print("puresnmp library not found or has a different version - installing...")
-    TBUtility.install_package("puresnmp", required_version, force_install=force_install)
 
 from puresnmp import Client, credentials, PyWrapper  # noqa: E402
 from puresnmp.exc import ErrorResponse, SnmpError, Timeout as SNMPTimeoutException, UnknownPrivacyModel  # noqa: E402

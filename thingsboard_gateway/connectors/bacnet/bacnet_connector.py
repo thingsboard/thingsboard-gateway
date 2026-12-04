@@ -47,12 +47,7 @@ from thingsboard_gateway.tb_utility.tb_loader import TBModuleLoader
 from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 
-try:
-    from bacpypes3.apdu import ErrorRejectAbortNack
-except ImportError:
-    print("bacpypes3 library not found")
-    TBUtility.install_package("bacpypes3", "0.0.110")
-    from bacpypes3.apdu import ErrorRejectAbortNack
+from bacpypes3.apdu import ErrorRejectAbortNack
 
 from bacpypes3.pdu import Address, IPv4Address
 from bacpypes3.primitivedata import Null, Real

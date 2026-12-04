@@ -28,21 +28,18 @@ from thingsboard_gateway.tb_utility.tb_loader import TBModuleLoader
 from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-try:
-    from can import Notifier, BufferedReader, Message, CanError, ThreadSafeBus
-except ImportError:
-    print("CAN library not found - installing...")
-    TBUtility.install_package("python-can", "4.6.1")
-    from can import Notifier, BufferedReader, Message, CanError, ThreadSafeBus
+TBUtility.install_package_version('python-can', '4.6.1')
 
-from thingsboard_gateway.connectors.can.bytes_can_downlink_converter import BytesCanDownlinkConverter
-from thingsboard_gateway.connectors.can.bytes_can_uplink_converter import BytesCanUplinkConverter
-from thingsboard_gateway.connectors.can.constants import (
+from can import Notifier, BufferedReader, Message, CanError, ThreadSafeBus  # noqa: E402
+
+from thingsboard_gateway.connectors.can.bytes_can_downlink_converter import BytesCanDownlinkConverter  # noqa: E402
+from thingsboard_gateway.connectors.can.bytes_can_uplink_converter import BytesCanUplinkConverter  # noqa: E402
+from thingsboard_gateway.connectors.can.constants import (  # noqa: E402
     RESERVED_SET_RPC_PATTERN,
     RESERVED_SET_RPC_SCHEMA,
     RESERVED_SET_RPC_VALUE_RANGES
 )
-from thingsboard_gateway.connectors.connector import Connector
+from thingsboard_gateway.connectors.connector import Connector  # noqa: E402
 
 
 class CanConnector(Connector, Thread):
