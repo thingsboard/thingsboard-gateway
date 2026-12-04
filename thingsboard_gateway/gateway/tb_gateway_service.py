@@ -1581,7 +1581,14 @@ class TBGatewayService:
     @staticmethod
     def __process_published_event(event):
         try:
-            return event.get() == event.TB_ERR_SUCCESS
+            if event.get() != event.TB_ERR_SUCCESS:
+                return False
+            # get() can time out while publish() still reports local success.
+            # Keep the storage pack until every QoS 1 message is acknowledged.
+            messages = event.message_info
+            if not isinstance(messages, list):
+                messages = [messages]
+            return all(message.is_published() for message in messages)
         except RuntimeError as e:
             log.error("Error while sending data to ThingsBoard, it will be resent.", exc_info=e)
             return False
