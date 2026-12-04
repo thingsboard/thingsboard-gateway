@@ -251,7 +251,11 @@ class TBUtility:
         evaluated_data = eval(data, globals(), {}) if use_eval else data
         try:
             if 'int' in new_type or 'long' in new_type:
-                return int(float(evaluated_data))
+                try:
+                    # Going through float first would round integers above 2**53
+                    return int(evaluated_data)
+                except ValueError:
+                    return int(float(evaluated_data))
             elif 'float' == new_type or 'double' == new_type:
                 return float(evaluated_data)
             elif 'bool' in new_type:
