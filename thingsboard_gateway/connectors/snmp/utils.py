@@ -13,6 +13,7 @@
 #     limitations under the License.
 
 from datetime import timedelta
+from unicodedata import category
 
 from thingsboard_gateway.connectors.snmp.constants import (
     BER_CONSTRUCTED_FLAG,
@@ -82,7 +83,7 @@ def to_json_safe(value):
             text = bytes(value).decode('utf-8')
         except UnicodeDecodeError:
             return bytes(value).hex()
-        if all(char.isprintable() or char in '\r\n\t' for char in text):
+        if not text.startswith(('\r', '\n', '\t')) and all(category(char) != 'Cc' or char in '\r\n\t' for char in text):
             return text
         return bytes(value).hex()
     if isinstance(value, timedelta):
