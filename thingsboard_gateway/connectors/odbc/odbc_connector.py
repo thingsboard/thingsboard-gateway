@@ -36,18 +36,15 @@ from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 from thingsboard_gateway.gateway.statistics.statistics_service import StatisticsService
 
-try:
-    import pyodbc
-except ImportError:
-    print("ODBC library not found - installing...")
-    TBUtility.install_package("pyodbc", "5.3.0")
-    import pyodbc
+TBUtility.install_package_version('pyodbc', '5.3.0')
 
-from thingsboard_gateway.connectors.odbc.constants import RESERVED_RPC_SCHEMA, RESERVED_RPC_PATTERN
-from thingsboard_gateway.connectors.odbc.odbc_uplink_converter import OdbcUplinkConverter
-from thingsboard_gateway.connectors.odbc.utils import resolve_env_placeholders
+import pyodbc  # noqa: E402
 
-from thingsboard_gateway.connectors.connector import Connector
+from thingsboard_gateway.connectors.odbc.constants import RESERVED_RPC_SCHEMA, RESERVED_RPC_PATTERN  # noqa: E402
+from thingsboard_gateway.connectors.odbc.odbc_uplink_converter import OdbcUplinkConverter  # noqa: E402
+from thingsboard_gateway.connectors.odbc.utils import resolve_env_placeholders  # noqa: E402
+
+from thingsboard_gateway.connectors.connector import Connector  # noqa: E402
 
 
 class OdbcConnector(Connector, Thread):

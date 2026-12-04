@@ -33,18 +33,15 @@ if version_info < (3, 11):
     raise ImportError(f"KNX connector requires Python 3.11 or higher, "
                       f"current version is {version_info[0]}.{version_info[1]}")
 
-try:
-    from xknx import XKNX
-except ImportError:
-    print("xknx library not found")
-    TBUtility.install_package("xknx", "4.0.0")
-    from xknx import XKNX
+TBUtility.install_package_version('xknx', '4.0.0')
 
-from thingsboard_gateway.connectors.knx.entities.client_config import ClientConfig
-from thingsboard_gateway.connectors.knx.entities.gateways_scanner import GatewaysScanner
-from thingsboard_gateway.connectors.knx.entities.device import Device
+from xknx import XKNX  # noqa: E402
 
-from xknx.tools import read_group_value, group_value_write
+from thingsboard_gateway.connectors.knx.entities.client_config import ClientConfig  # noqa: E402
+from thingsboard_gateway.connectors.knx.entities.gateways_scanner import GatewaysScanner  # noqa: E402
+from thingsboard_gateway.connectors.knx.entities.device import Device  # noqa: E402
+
+from xknx.tools import read_group_value, group_value_write  # noqa: E402
 
 
 class KNXConnector(Connector, Thread):

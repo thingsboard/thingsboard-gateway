@@ -21,7 +21,6 @@ from re import compile
 from string import ascii_lowercase
 from time import monotonic, sleep
 from typing import Any
-from packaging import version
 
 from thingsboard_gateway.connectors.modbus.constants import (
     ADDRESS_PARAMETER, TAG_PARAMETER,
@@ -42,30 +41,6 @@ from thingsboard_gateway.gateway.constants import STATISTIC_MESSAGE_RECEIVED_PAR
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.gateway.entities.rpc_request import RPCType
-
-# Try import Pymodbus library or install it and import
-installation_required = False
-required_version = '3.9.2'
-force_install = False
-
-try:
-    from pymodbus import __version__ as pymodbus_version
-
-    if version.parse(pymodbus_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-
-    from serial import SerialException  # noqa
-    from serial_asyncio import create_serial_connection  # noqa
-
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print("Modbus library not found - installing...")
-    TBUtility.install_package("pymodbus", required_version, force_install=force_install)
-    TBUtility.install_package('pyserial', '3.5')
-    TBUtility.install_package('pyserial-asyncio', '0.6')
 
 from thingsboard_gateway.connectors.modbus.utils import Utils  # noqa: E402
 from thingsboard_gateway.connectors.modbus.entities.master import Master  # noqa: E402
