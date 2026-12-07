@@ -104,6 +104,7 @@ class XMPPConnector(Connector, Thread):
         self._loop = None
         self._reconnect_delay = 0
         self._reconnect_handle = None
+        self._last_connection_failure_reason = None
 
     def _reformat_devices_config(self):
         for config in self._devices_config:
@@ -164,6 +165,8 @@ class XMPPConnector(Connector, Thread):
 
         self._xmpp.add_event_handler("session_start", self.session_start)
         self._xmpp.add_event_handler("disconnected", self.disconnected)
+        self._xmpp.add_event_handler("connection_failed", self.connection_failed)
+        self._xmpp.add_event_handler("reconnect_delay", self.reconnect_delay)
         self._xmpp.add_event_handler("message", self.message)
         unencrypted_plain_auth = self._server_config.get('unencrypted_plain_auth', True)
         self._xmpp.plugin['feature_mechanisms'].unencrypted_plain = unencrypted_plain_auth
@@ -207,6 +210,15 @@ class XMPPConnector(Connector, Thread):
         self.__log.warning('Disconnected from XMPP server, reconnecting in %s s', self._reconnect_delay)
         self._reconnect_handle = self._loop.call_later(self._reconnect_delay, self._reconnect)
         self._reconnect_delay = min(self._reconnect_delay * 2 + 1, MAX_RECONNECT_DELAY)
+
+    def connection_failed(self, reason):
+        self._last_connection_failure_reason = reason
+
+    def reconnect_delay(self, delay):
+        self.__log.warning('Failed to connect to XMPP server %s:%s: %s, next attempt in %s s',
+                           self._server_config['host'], self._server_config['port'],
+                           self._last_connection_failure_reason, delay)
+        self._last_connection_failure_reason = None
 
     def _reconnect(self):
         self._reconnect_handle = None
