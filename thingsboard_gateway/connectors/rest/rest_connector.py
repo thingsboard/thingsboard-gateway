@@ -51,9 +51,7 @@ except ImportError:
     from requests import Timeout, request as regular_request
 from thingsboard_gateway.tb_utility.tb_oauth2_auth import OAuth2ClientCredentialsAuth
 
-TBUtility.install_package_version('aiohttp', '3.14.5')
-
-from aiohttp import web, BasicAuth, hdrs  # noqa: E402
+from aiohttp import web, BasicAuth, hdrs
 
 
 class RESTConnector(Connector, Thread):

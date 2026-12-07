@@ -45,13 +45,10 @@ from thingsboard_gateway.gateway.constants import (
 )
 from thingsboard_gateway.gateway.tb_gateway_service import TBGatewayService
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
-from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 from thingsboard_gateway.gateway.statistics.statistics_service import StatisticsService
 
-TBUtility.install_package_version('python-snap7', '3.1.2')
-
-from thingsboard_gateway.connectors.s7.entities.device import Device  # noqa: E402
-from thingsboard_gateway.connectors.s7.entities.device_configs import (  # noqa: E402
+from thingsboard_gateway.connectors.s7.entities.device import Device
+from thingsboard_gateway.connectors.s7.entities.device_configs import (
     DeviceConfigValidationError,
 )
 

@@ -12,3 +12,6 @@
 #     See the License for the specific language governing permissions and
 #     limitations under the License.
 
+from thingsboard_gateway.tb_utility.tb_utility import TBUtility
+
+TBUtility.install_package_version('asyncua', '1.1.5')

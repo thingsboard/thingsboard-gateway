@@ -22,7 +22,6 @@ from queue import Queue
 from threading import Thread
 from random import choice
 from string import ascii_lowercase
-from sys import version_info
 from time import sleep
 
 from simplejson import dumps, loads
@@ -43,18 +42,11 @@ from thingsboard_gateway.gateway.statistics.statistics_service import Statistics
 from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-if version_info < (3, 11):
-    raise ImportError(f"OCPP connector requires Python 3.11 or higher, "
-                      f"current version is {version_info[0]}.{version_info[1]}")
+import websockets
 
-TBUtility.install_package_version('ocpp', '2.1.0')
-TBUtility.install_package_version('websockets', '17.1')
-
-import websockets  # noqa: E402
-
-from ocpp.exceptions import OCPPError  # noqa: E402
-from ocpp.v21 import call  # noqa: E402
-from thingsboard_gateway.connectors.ocpp.charge_point import ChargePoint  # noqa: E402
+from ocpp.exceptions import OCPPError
+from ocpp.v21 import call
+from thingsboard_gateway.connectors.ocpp.charge_point import ChargePoint
 
 
 class NotAuthorized(Exception):

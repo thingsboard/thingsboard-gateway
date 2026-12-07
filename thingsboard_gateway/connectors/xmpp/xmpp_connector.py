@@ -18,7 +18,6 @@ from json import dumps
 from queue import Queue
 from random import choice
 from string import ascii_lowercase
-from sys import version_info
 from threading import Thread
 from time import sleep
 
@@ -33,16 +32,8 @@ from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-required_python_version = (3, 11)
-
-if version_info < required_python_version:
-    raise ImportError(f"XMPP connector requires Python {required_python_version[0]}.{required_python_version[1]} "
-                      f"or higher, current version is {version_info[0]}.{version_info[1]}")
-
-TBUtility.install_package_version('slixmpp', '1.17.0')
-
-from slixmpp import ClientXMPP  # noqa: E402
-from slixmpp.exceptions import IqError, IqTimeout  # noqa: E402
+from slixmpp import ClientXMPP
+from slixmpp.exceptions import IqError, IqTimeout
 
 DEFAULT_UPLINK_CONVERTER = 'XmppUplinkConverter'
 MAX_RECONNECT_DELAY = 300

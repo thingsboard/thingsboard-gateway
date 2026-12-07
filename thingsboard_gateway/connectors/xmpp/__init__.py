@@ -11,3 +11,13 @@
 #     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #     See the License for the specific language governing permissions and
 #     limitations under the License.
+
+from sys import version_info
+
+from thingsboard_gateway.tb_utility.tb_utility import TBUtility
+
+if version_info < (3, 11):
+    raise ImportError(f"XMPP connector requires Python 3.11 or higher, "
+                      f"current version is {version_info[0]}.{version_info[1]}")
+
+TBUtility.install_package_version('slixmpp', '1.17.0')

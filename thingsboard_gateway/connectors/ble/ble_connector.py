@@ -29,20 +29,17 @@ from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.gateway.statistics.decorators import CollectAllReceivedBytesStatistics
 from thingsboard_gateway.gateway.statistics.statistics_service import StatisticsService
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
-from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 
-TBUtility.install_package_version('bleak', '3.0.2')
-
-from bleak import BleakScanner  # noqa: E402
-
-from thingsboard_gateway.connectors.ble.constants import (  # noqa: E402
+from thingsboard_gateway.connectors.ble.constants import (
     RESERVED_GET_RPC_SCHEMA,
     RESERVED_SET_RPC_SCHEMA,
     RESERVED_GET_RPC_PATTERN,
     RESERVED_SET_RPC_PATTERN
 )
-from thingsboard_gateway.connectors.connector import Connector  # noqa: E402
-from thingsboard_gateway.connectors.ble.device import Device  # noqa: E402
+from thingsboard_gateway.connectors.connector import Connector
+from thingsboard_gateway.connectors.ble.device import Device
+
+from bleak import BleakScanner
 
 
 class BLEConnector(Connector, Thread):
