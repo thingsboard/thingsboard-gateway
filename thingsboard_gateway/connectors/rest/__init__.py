@@ -11,3 +11,7 @@
 #     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #     See the License for the specific language governing permissions and
 #     limitations under the License.
+
+from thingsboard_gateway.tb_utility.tb_utility import TBUtility
+
+TBUtility.install_package_version('aiohttp', '3.14.5')

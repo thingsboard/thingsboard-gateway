@@ -38,26 +38,8 @@ from thingsboard_gateway.tb_utility.tb_loader import TBModuleLoader
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 
-# Try import asyncua library or install it and import
-installation_required = False
-required_version = '1.1.5'
-force_install = False
-
-from packaging import version
-
-try:
-    from asyncua import __version__ as asyncua_version
-
-    if version.parse(asyncua_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print("OPC-UA library not found")
-    TBUtility.install_package("asyncua", required_version, force_install=force_install)
+from thingsboard_gateway.connectors.opcua.device import Device
+from thingsboard_gateway.connectors.opcua.backward_compatibility_adapter import BackwardCompatibilityAdapter
 
 import asyncua
 from asyncua import ua, Node
@@ -71,8 +53,6 @@ from asyncua.ua.uaerrors import UaStatusCodeError, BadNodeIdUnknown, BadConnecti
     BadUnexpectedError, UaStatusCodeErrors, BadWaitingForInitialData, BadSessionIdInvalid, BadSubscriptionIdInvalid
 from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
-from thingsboard_gateway.connectors.opcua.device import Device
-from thingsboard_gateway.connectors.opcua.backward_compatibility_adapter import BackwardCompatibilityAdapter
 
 DEFAULT_UPLINK_CONVERTER = 'OpcUaUplinkConverter'
 

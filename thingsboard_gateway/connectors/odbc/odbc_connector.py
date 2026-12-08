@@ -32,22 +32,16 @@ from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.gateway.statistics.decorators import CollectAllReceivedBytesStatistics
 from thingsboard_gateway.tb_utility.tb_loader import TBModuleLoader
-from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 from thingsboard_gateway.gateway.statistics.statistics_service import StatisticsService
-
-try:
-    import pyodbc
-except ImportError:
-    print("ODBC library not found - installing...")
-    TBUtility.install_package("pyodbc", "5.3.0")
-    import pyodbc
 
 from thingsboard_gateway.connectors.odbc.constants import RESERVED_RPC_SCHEMA, RESERVED_RPC_PATTERN
 from thingsboard_gateway.connectors.odbc.odbc_uplink_converter import OdbcUplinkConverter
 from thingsboard_gateway.connectors.odbc.utils import resolve_env_placeholders
 
 from thingsboard_gateway.connectors.connector import Connector
+
+import pyodbc
 
 
 class OdbcConnector(Connector, Thread):
