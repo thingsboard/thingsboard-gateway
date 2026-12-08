@@ -309,10 +309,8 @@ class OpcUaConnector(Connector, Thread):
                     for device in self.__device_nodes:
                         await device.stop_watchlog_task()
                         self.__log.debug("Recreation status has been set, cleaning existing watchlog tasks for device %s", device.name)
-                    if (self.__client is not None
-                            and self.__client.uaclient.protocol
-                            and self.__client.uaclient.protocol.state == 'open'):
-                        await self.disconnect_if_connected()
+                    if self.__client is not None and self.__client.uaclient.protocol:
+                        await self.__close_previous_client()
                     self.__client = asyncua.Client(url=self.__opcua_url,
                                                    timeout=self.__server_conf.get('timeoutInMillis', 4000) / 1000)
                     self.__log.debug("Recreating client after disconnection")
@@ -450,6 +448,13 @@ class OpcUaConnector(Connector, Thread):
                 await self.__client.disconnect()
             except Exception:
                 pass  # ignore
+
+    async def __close_previous_client(self):
+        self.__connected = False
+        try:
+            await self.__client.disconnect()
+        except Exception as e:
+            self.__log.debug('Previous client of %s could not be disconnected from OPC-UA Server: %r', self.name, e)
 
     def __delete_devices_from_platform(self):
         for device in self.__device_nodes:
