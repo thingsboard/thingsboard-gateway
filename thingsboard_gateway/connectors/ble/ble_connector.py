@@ -27,14 +27,6 @@ from thingsboard_gateway.gateway.entities.converted_data import ConvertedData
 from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
-from thingsboard_gateway.tb_utility.tb_utility import TBUtility
-
-try:
-    from bleak import BleakScanner
-except ImportError:
-    print("BLE library not found - installing...")
-    TBUtility.install_package("bleak", "3.0.2")
-    from bleak import BleakScanner
 
 from thingsboard_gateway.connectors.ble.constants import (
     RESERVED_GET_RPC_SCHEMA,
@@ -44,6 +36,8 @@ from thingsboard_gateway.connectors.ble.constants import (
 )
 from thingsboard_gateway.connectors.connector import Connector
 from thingsboard_gateway.connectors.ble.device import Device
+
+from bleak import BleakScanner
 
 
 class BLEConnector(Connector, Thread):

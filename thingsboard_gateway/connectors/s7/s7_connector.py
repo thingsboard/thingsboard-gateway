@@ -18,7 +18,6 @@ import asyncio
 from random import choice
 from string import ascii_lowercase
 from threading import Thread
-from packaging import version
 
 from thingsboard_gateway.connectors.connector import Connector
 from thingsboard_gateway.gateway.entities.rpc_request import RPCType
@@ -42,29 +41,9 @@ from thingsboard_gateway.connectors.s7.constants import (
 )
 from thingsboard_gateway.gateway.tb_gateway_service import TBGatewayService
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
-from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 
-installation_required = False
-required_version = '3.1.2'
-force_install = False
-
-try:
-    from snap7 import __version__ as s7_version
-
-    if version.parse(s7_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print('S7 library not found - installing...')
-    TBUtility.install_package(
-        'python-snap7', required_version, force_install=force_install
-    )
-
-from thingsboard_gateway.connectors.s7.entities.device import Device  # noqa: E402
-from thingsboard_gateway.connectors.s7.entities.device_configs import (  # noqa: E402
+from thingsboard_gateway.connectors.s7.entities.device import Device
+from thingsboard_gateway.connectors.s7.entities.device_configs import (
     DeviceConfigValidationError,
 )
 

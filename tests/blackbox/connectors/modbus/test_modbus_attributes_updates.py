@@ -6,7 +6,7 @@ import logging
 from pymodbus.exceptions import ConnectionException
 import pymodbus.client as ModbusClient
 from simplejson import load, loads
-from tb_rest_client.rest_client_ce import *
+from tb_rest_client.rest_client import *
 
 from tests.base_test import BaseTest
 from tests.test_utils.gateway_device_util import GatewayDeviceUtil
@@ -40,7 +40,7 @@ class ModbusAttributesUpdatesTest(BaseTest):
         username = GatewayDeviceUtil.DEFAULT_USERNAME
         password = GatewayDeviceUtil.DEFAULT_PASSWORD
 
-        with RestClientCE(url) as cls.client:
+        with RestClient(url) as cls.client:
             cls.client.login(username, password)
 
             cls.gateway = cls.client.get_tenant_devices(10, 0, text_search='Gateway').data[0]
@@ -158,9 +158,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -191,9 +191,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -225,9 +225,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits' or _type == 'bit':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -255,9 +255,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits' or _type == 'bit':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -282,9 +282,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -320,9 +320,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -350,9 +350,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits' or _type == 'bit':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -378,10 +378,10 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits' or _type == 'bit':
-                LOG.info(f'Actual value: {actual_values[_type][0]["value"]}')
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                LOG.info(f'Actual value: {actual_values[_type][0].value}')
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default
@@ -405,9 +405,9 @@ class ModbusAttributesUpdatesTest(BaseTest):
                                                           ','.join([key for (key, _) in expected_values.items()]))
         for (_type, value) in expected_values.items():
             if _type == 'bits' or _type == 'bit':
-                actual_values[_type][0]['value'] = loads(actual_values[_type][0]['value'])
+                actual_values[_type][0].value = loads(actual_values[_type][0].value)
 
-            self.assertEqual(value, actual_values[_type][0]['value'],
+            self.assertEqual(value, actual_values[_type][0].value,
                              f'Value is not equal for the next telemetry key: {_type}')
 
         # reset slave values to default

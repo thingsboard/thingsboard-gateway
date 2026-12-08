@@ -18,10 +18,8 @@ from json import dumps
 from queue import Queue
 from random import choice
 from string import ascii_lowercase
-from sys import version_info
 from threading import Thread
 from time import sleep
-from packaging import version
 
 from thingsboard_gateway.connectors.connector import Connector
 from thingsboard_gateway.connectors.xmpp.device import Device
@@ -33,30 +31,8 @@ from thingsboard_gateway.gateway.entities.rpc_request import RPCType
 from thingsboard_gateway.gateway.entities.rpc_response import RPCResponse
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-installation_required = False
-required_version = '1.17.0'
-required_python_version = (3, 11)
-force_install = False
-
-if version_info < required_python_version:
-    raise ImportError(f"XMPP connector requires Python {required_python_version[0]}.{required_python_version[1]} "
-                      f"or higher, current version is {version_info[0]}.{version_info[1]}")
-
-try:
-    from slixmpp import __version__ as slixmpp_version
-
-    if version.parse(slixmpp_version) != version.parse(required_version):
-        installation_required = True
-        force_install = True
-except ImportError:
-    installation_required = True
-
-if installation_required:
-    print("Slixmpp library not found - installing...")
-    TBUtility.install_package("slixmpp", required_version, force_install=force_install)
-
-from slixmpp import ClientXMPP  # noqa: E402
-from slixmpp.exceptions import IqError, IqTimeout  # noqa: E402
+from slixmpp import ClientXMPP
+from slixmpp.exceptions import IqError, IqTimeout
 
 DEFAULT_UPLINK_CONVERTER = 'XmppUplinkConverter'
 MAX_RECONNECT_DELAY = 300
@@ -100,6 +76,7 @@ class XMPPConnector(Connector, Thread):
         self._loop = None
         self._reconnect_delay = 0
         self._reconnect_handle = None
+        self._last_connection_failure_reason = None
 
     def _reformat_devices_config(self):
         for config in self._devices_config:
@@ -160,6 +137,8 @@ class XMPPConnector(Connector, Thread):
 
         self._xmpp.add_event_handler("session_start", self.session_start)
         self._xmpp.add_event_handler("disconnected", self.disconnected)
+        self._xmpp.add_event_handler("connection_failed", self.connection_failed)
+        self._xmpp.add_event_handler("reconnect_delay", self.reconnect_delay)
         self._xmpp.add_event_handler("message", self.message)
         unencrypted_plain_auth = self._server_config.get('unencrypted_plain_auth', True)
         self._xmpp.plugin['feature_mechanisms'].unencrypted_plain = unencrypted_plain_auth
@@ -203,6 +182,15 @@ class XMPPConnector(Connector, Thread):
         self.__log.warning('Disconnected from XMPP server, reconnecting in %s s', self._reconnect_delay)
         self._reconnect_handle = self._loop.call_later(self._reconnect_delay, self._reconnect)
         self._reconnect_delay = min(self._reconnect_delay * 2 + 1, MAX_RECONNECT_DELAY)
+
+    def connection_failed(self, reason):
+        self._last_connection_failure_reason = reason
+
+    def reconnect_delay(self, delay):
+        self.__log.warning('Failed to connect to XMPP server %s:%s: %s, next attempt in %s s',
+                           self._server_config['host'], self._server_config['port'],
+                           self._last_connection_failure_reason, delay)
+        self._last_connection_failure_reason = None
 
     def _reconnect(self):
         self._reconnect_handle = None
@@ -301,15 +289,18 @@ class XMPPConnector(Connector, Thread):
             device_jid = self._available_device.get(content['device'])
             if not device_jid:
                 self.__log.error('Device not found')
+                return
 
             attr_updates = self._devices[device_jid].attribute_updates
             for key, value in content['data'].items():
                 for attr_conf in attr_updates:
                     if attr_conf['attributeOnThingsBoard'] == key:
                         data_to_send = attr_conf['valueExpression'].replace('${attributeKey}', key).replace(
-                            '${attributeValue}', value)
+                            '${attributeValue}', str(value))
                         self._send_message(device_jid, data_to_send)
                         return
+                else:
+                    self.__log.debug('No attribute update configuration found for key %s', key)
         except KeyError as e:
             self.__log.error('Key not found %s during processing attribute update', e)
 

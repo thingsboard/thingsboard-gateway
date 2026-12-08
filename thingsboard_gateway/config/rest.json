@@ -98,39 +98,6 @@
           }
         ]
       }
-    },
-    {
-      "endpoint": "/anon2",
-      "HTTPMethods": [
-        "POST"
-      ],
-
-     "response": {
-          "responseExpected": false,
-          "timeout": 120
-      },
-      "security": {
-        "type": "anonymous"
-      },
-      "converter": {
-        "type": "custom",
-        "deviceInfo": {
-          "deviceNameExpressionSource": "constant",
-          "deviceNameExpression": "SuperAnonDevice",
-          "deviceProfileExpressionSource": "constant",
-          "deviceProfileExpression": "default"
-        },
-        "extension": "CustomRestUplinkConverter",
-        "extensionConfig": {
-          "key": "Totaliser",
-          "datatype": "float",
-          "fromByte": 0,
-          "toByte": 4,
-          "byteorder": "big",
-          "signed": true,
-          "multiplier": 1
-        }
-      }
     }
   ],
   "requestsMapping": {
@@ -184,7 +151,33 @@
         "allowRedirects": true,
         "deviceNameFilter": "CERT.*",
         "attributeFilter": ".*",
-        "requestUrlExpression": "http://127.0.0.1:5002/",
+        "requestUrlExpression": "https://127.0.0.1:5002/",
+        "valueExpression": "{\"deviceName\":\"${deviceName}\",\"${attributeKey}\":\"${attributeValue}\"}"
+      },
+      {
+        "HTTPMethod": "POST",
+        "SSLVerify": false,
+        "httpHeaders": {
+          "Content-Type": "application/json"
+        },
+        "security": {
+          "type": "oauth2",
+          "tokenUrl": "http://127.0.0.1:5003/oauth2/token",
+          "clientId": "client_id",
+          "clientSecret": "client_secret",
+          "scope": "read write",
+          "clientAuthentication": "header",
+          "tokenPrefix": "Bearer",
+          "tokenRefreshRatio": 0.75,
+          "tokenRequestTimeout": 10,
+          "tokenRetryDelay": 10,
+          "defaultExpiresIn": 3600
+        },
+        "timeout": 0.5,
+        "allowRedirects": true,
+        "deviceNameFilter": "OAUTH2.*",
+        "attributeFilter": ".*",
+        "requestUrlExpression": "http://127.0.0.1:5003/",
         "valueExpression": "{\"deviceName\":\"${deviceName}\",\"${attributeKey}\":\"${attributeValue}\"}"
       }
     ],
@@ -210,7 +203,7 @@
         "requestUrlExpression": "http://127.0.0.1:5000/my_devices",
         "responseTimeout": 1,
         "HTTPMethod": "POST",
-        "valueExpression": "{\"sensorName\":\"${deviceName}\", \"sensorModel\":\"${params.sensorModel}\", \"certificateNumber\":\"${params.certificateNumber}\", \"temp\":\"${params.temp}\", \"hum\":\"${params.hum}\"}",
+        "valueExpression": "{\"sensorName\":\"${deviceName}\", \"sensorType\":\"${params.sensorType}\", \"sensorModel\":\"${params.sensorModel}\", \"certificateNumber\":\"${params.certificateNumber}\", \"temp\":\"${params.temp}\", \"hum\":\"${params.hum}\"}",
         "timeout": 10,
         "httpHeaders": {
           "Content-Type": "application/json"
@@ -222,7 +215,7 @@
       {
         "deviceNameFilter": ".*",
         "methodFilter": "no-reply",
-        "requestUrlExpression": "sensor/${deviceName}/request/${methodName}/${requestId}",
+        "requestUrlExpression": "http://127.0.0.1:5001/${deviceName}/request/${methodName}/${restId}",
         "HTTPMethod": "POST",
         "valueExpression": "${params}",
         "httpHeaders": {

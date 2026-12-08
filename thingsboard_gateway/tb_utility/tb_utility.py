@@ -251,7 +251,11 @@ class TBUtility:
         evaluated_data = eval(data, globals(), {}) if use_eval else data
         try:
             if 'int' in new_type or 'long' in new_type:
-                return int(float(evaluated_data))
+                try:
+                    # Going through float first would round integers above 2**53
+                    return int(evaluated_data)
+                except ValueError:
+                    return int(float(evaluated_data))
             elif 'float' == new_type or 'double' == new_type:
                 return float(evaluated_data)
             elif 'bool' in new_type:
@@ -281,14 +285,14 @@ class TBUtility:
         from sys import executable, prefix, base_prefix, modules
         from subprocess import check_call
         import site
-        from importlib import reload
+        from importlib import invalidate_caches, reload
 
         result = False
         installation_sign = "==" if ">=" not in version else ""
 
         if prefix != base_prefix:
             if force_install:
-                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version, '--force-reinstall'])
+                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version])
             elif version.lower() == "upgrade":
                 result = check_call([executable, "-m", "pip", "install", package, "--upgrade"])
             else:
@@ -296,8 +300,7 @@ class TBUtility:
                     result = check_call([executable, "-m", "pip", "install", package + installation_sign + version])
         else:
             if force_install:
-                result = check_call(
-                    [executable, '-m', 'pip', 'install', package + '==' + version, '--force-reinstall', "--user"])
+                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version, "--user"])
             elif version.lower() == "upgrade":
                 result = check_call([executable, "-m", "pip", "install", package, "--upgrade", "--user"])
             else:
@@ -311,6 +314,7 @@ class TBUtility:
         # https://stackoverflow.com/questions/4271494/what-sets-up-sys-path-with-python-and-when
         reload(site)
         reload(site)
+        invalidate_caches()
         if package in modules:
             del modules[package]
 
@@ -323,6 +327,59 @@ class TBUtility:
             return version(package)
         except Exception:
             return None
+
+    @staticmethod
+    def install_package_version(package, required_version):
+        from importlib.metadata import distributions, packages_distributions
+        from sys import modules
+        from packaging.requirements import InvalidRequirement, Requirement
+        from packaging.utils import canonicalize_name
+        from packaging.version import InvalidVersion, Version
+
+        installed_version = TBUtility.get_package_version(package)
+        try:
+            if installed_version is not None and Version(installed_version) == Version(required_version):
+                return
+        except InvalidVersion:
+            pass
+
+        package_name = canonicalize_name(package)
+        if installed_version is not None:
+            dependents = set()
+            for distribution in distributions():
+                for requirement_text in distribution.requires or []:
+                    try:
+                        requirement = Requirement(requirement_text)
+                    except InvalidRequirement:
+                        continue
+                    if canonicalize_name(requirement.name) != package_name:
+                        continue
+                    if requirement.marker is not None and not requirement.marker.evaluate({'extra': ''}):
+                        continue
+                    if not requirement.specifier.contains(required_version, prereleases=True):
+                        dependents.add(f"{distribution.metadata['Name']} ({requirement})")
+            if dependents:
+                log.error("%s %s is required, but installed packages need another version: %s - "
+                          "installed version %s will be used",
+                          package, required_version, ', '.join(sorted(dependents)), installed_version)
+                return
+
+        log.warning("%s %s is required, installed version: %s - installing...",
+                    package, required_version, installed_version)
+        try:
+            TBUtility.install_package(package, required_version, force_install=installed_version is not None)
+        except Exception as e:
+            if installed_version is None:
+                raise
+            log.error("Failed to install %s %s, installed version %s will be used: %s",
+                      package, required_version, installed_version, e)
+            return
+
+        top_level_modules = {name for name, dist_names in packages_distributions().items()
+                             if package_name in map(canonicalize_name, dist_names)}
+        for module_name in list(modules):
+            if module_name.split('.')[0] in top_level_modules:
+                del modules[module_name]
 
     @staticmethod
     def get_or_create_connector_id(connector_conf):

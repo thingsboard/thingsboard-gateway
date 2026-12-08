@@ -13,6 +13,7 @@
 #     limitations under the License.
 
 from datetime import timedelta
+from unicodedata import category
 
 from thingsboard_gateway.connectors.snmp.constants import (
     BER_CONSTRUCTED_FLAG,
@@ -32,6 +33,23 @@ def resolve_env_placeholders(value, parameter_name):
         raise ValueError(f'"{parameter_name}" uses environment variable(s) {variables} that are not set')
 
     return resolved_value
+
+
+def parse_timeout(value):
+    try:
+        timeout = float(value)
+        if timeout > 0:
+            return timeout
+        raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError('"timeout" must be a positive number')
+
+
+def parse_retries(value):
+    try:
+        return max(int(value), 1)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError('"retries" must be an integer')
 
 
 def validate_ber_structure(data, index=0, end=None):
@@ -82,7 +100,7 @@ def to_json_safe(value):
             text = bytes(value).decode('utf-8')
         except UnicodeDecodeError:
             return bytes(value).hex()
-        if all(char.isprintable() or char in '\r\n\t' for char in text):
+        if not text.startswith(('\r', '\n', '\t')) and all(category(char) != 'Cc' or char in '\r\n\t' for char in text):
             return text
         return bytes(value).hex()
     if isinstance(value, timedelta):

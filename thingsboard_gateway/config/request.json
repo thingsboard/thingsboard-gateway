@@ -2,9 +2,17 @@
   "host": "http://127.0.0.1:5000",
   "SSLVerify": true,
   "security": {
-    "type": "basic",
-    "username": "user",
-    "password": "password"
+    "type": "oauth2",
+    "tokenUrl": "http://127.0.0.1:5000/oauth2/token",
+    "clientId": "client_id",
+    "clientSecret": "client_secret",
+    "scope": "read write",
+    "clientAuthentication": "header",
+    "tokenPrefix": "Bearer",
+    "tokenRefreshRatio": 0.75,
+    "tokenRequestTimeout": 10,
+    "tokenRetryDelay": 10,
+    "defaultExpiresIn": 3600
   },
   "mapping": [
     {
@@ -13,7 +21,7 @@
       "httpHeaders": {
         "ACCEPT": "application/json"
       },
-      "content": {
+      "data": {
         "name": "morpheus",
         "job": "leader"
       },
@@ -42,86 +50,6 @@
             "key": "combine",
             "type": "string",
             "value": "${Developer}:${hum}"
-          }
-        ]
-      }
-    },
-    {
-      "url": "get_info",
-      "httpMethod": "GET",
-      "httpHeaders": {
-        "ACCEPT": "application/json"
-      },
-      "allowRedirects": true,
-      "timeout": 0.5,
-      "scanPeriod": 100,
-      "dataUnpackExpression": "",
-      "converter": {
-        "type": "custom",
-        "deviceNameJsonExpression": "SD8500",
-        "deviceTypeJsonExpression": "SD",
-        "extension": "CustomRequestUplinkConverter",
-        "extension-config": [
-          {
-            "key": "Totaliser",
-            "type": "float",
-            "fromByte": 0,
-            "toByte": 4,
-            "byteorder": "big",
-            "signed": true,
-            "multiplier": 1
-          },
-          {
-            "key": "Flow",
-            "type": "int",
-            "fromByte": 4,
-            "toByte": 6,
-            "byteorder": "big",
-            "signed": true,
-            "multiplier": 0.01
-          },
-          {
-            "key": "Temperature",
-            "type": "int",
-            "fromByte": 8,
-            "toByte": 10,
-            "byteorder": "big",
-            "signed": true,
-            "multiplier": 0.01
-          },
-          {
-            "key": "Pressure",
-            "type": "int",
-            "fromByte": 12,
-            "toByte": 14,
-            "byteorder": "big",
-            "signed": true,
-            "multiplier": 0.01
-          },
-          {
-            "key": "deviceStatus",
-            "type": "int",
-            "byteAddress": 15,
-            "fromBit": 4,
-            "toBit": 8,
-            "byteorder": "big",
-            "signed": false
-          },
-          {
-            "key": "OUT2",
-            "type": "int",
-            "byteAddress": 15,
-            "fromBit": 1,
-            "toBit": 2,
-            "byteorder": "big"
-          },
-          {
-            "key": "OUT1",
-            "type": "int",
-            "byteAddress": 15,
-            "fromBit": 0,
-            "toBit": 1,
-            "byteorder": "big"
           }
         ]
       }
@@ -203,6 +131,7 @@
       "requestUrlExpression": "sensor/${deviceName}/request/${methodName}/${requestId}",
       "responseTimeout": 1,
       "httpMethod": "GET",
+      "requestValueExpression": "${params}",
       "responseValueExpression": "${temp}",
       "timeout": 0.5,
       "httpHeaders": {
