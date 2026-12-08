@@ -37,6 +37,8 @@ from slixmpp.exceptions import IqError, IqTimeout
 
 DEFAULT_UPLINK_CONVERTER = 'XmppUplinkConverter'
 MAX_RECONNECT_DELAY = 300
+SESSION_ESTABLISHMENT_TIMEOUT = 30
+SESSION_TIMEOUT_SCHEDULE_NAME = 'session_establishment_timeout'
 
 
 class XMPPConnector(Connector, Thread):
@@ -143,6 +145,8 @@ class XMPPConnector(Connector, Thread):
         self._xmpp.add_event_handler("disconnected", self.disconnected)
         self._xmpp.add_event_handler("connection_failed", self.connection_failed)
         self._xmpp.add_event_handler("reconnect_delay", self.reconnect_delay)
+        self._xmpp.add_event_handler("connected", self._start_session_timeout)
+        self._xmpp.add_event_handler("stream_negotiated", self._check_stream_negotiation_stalled)
         self._xmpp.add_event_handler("message", self.message)
         unencrypted_plain_auth = self._server_config.get('unencrypted_plain_auth', True)
         self._xmpp.plugin['feature_mechanisms'].unencrypted_plain = unencrypted_plain_auth
@@ -166,6 +170,7 @@ class XMPPConnector(Connector, Thread):
         self._loop.close()
 
     async def session_start(self, _):
+        self._xmpp.cancel_schedule(SESSION_TIMEOUT_SCHEDULE_NAME)
         self._reconnect_delay = 0
         self._connected = True
         self.__log.info('Connected to XMPP server %s:%s', self._server_config['host'], self._server_config['port'])
@@ -179,6 +184,7 @@ class XMPPConnector(Connector, Thread):
             self.__log.error('Server is taking too long to respond to the roster request')
 
     def disconnected(self, _):
+        self._xmpp.cancel_schedule(SESSION_TIMEOUT_SCHEDULE_NAME)
         self._connected = False
         if self.__stopped or self._reconnect_handle is not None:
             return
@@ -189,6 +195,34 @@ class XMPPConnector(Connector, Thread):
 
     def connection_failed(self, reason):
         self._last_connection_failure_reason = reason
+
+    def _start_session_timeout(self, _):
+        self._xmpp.cancel_schedule(SESSION_TIMEOUT_SCHEDULE_NAME)
+        self._xmpp.schedule(SESSION_TIMEOUT_SCHEDULE_NAME, SESSION_ESTABLISHMENT_TIMEOUT,
+                            self._session_establishment_timed_out)
+
+    def _session_establishment_timed_out(self):
+        if self._connected:
+            return
+
+        self.__log.error('XMPP session with %s:%s was not established within %s s, reconnecting',
+                         self._server_config['host'], self._server_config['port'], SESSION_ESTABLISHMENT_TIMEOUT)
+        self._xmpp.disconnect(reason='Session establishment timeout')
+
+    def _check_stream_negotiation_stalled(self, _):
+        if self._connected:
+            return
+
+        self._xmpp.cancel_schedule(SESSION_TIMEOUT_SCHEDULE_NAME)
+
+        if self._server_config.get('disable_starttls', False) and not self._server_config.get('use_ssl', False):
+            self.__log.error('XMPP server %s:%s requires STARTTLS, but disable_starttls is true',
+                             self._server_config['host'], self._server_config['port'])
+        else:
+            self.__log.error('Stream negotiation with XMPP server %s:%s stalled: no authentication '
+                             'mechanism was offered', self._server_config['host'], self._server_config['port'])
+
+        self._xmpp.disconnect(reason='Stream negotiation stalled')
 
     def reconnect_delay(self, delay):
         self.__log.warning('Failed to connect to XMPP server %s:%s: %s, next attempt in %s s',
