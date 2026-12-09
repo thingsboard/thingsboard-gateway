@@ -413,9 +413,13 @@ class RESTConnector(Connector, Thread):
                                 "downlink_converter": downlink_converter,
                                 }
                 security_config = request_config_object.get("security", {})
-                if security_config.get("type", "anonymous").lower() == "oauth2":
+                security_type = security_config.get("type", "anonymous").lower()
+                if security_type == "oauth2":
                     request_dict["auth"] = OAuth2ClientCredentialsAuth.from_config(
                         security_config, self.__log, request_config_object.get("SSLVerify", True))
+                elif security_type not in ("anonymous", "basic", "cert"):
+                    self.__log.warning("Unknown security type '%s', anonymous authentication will be used",
+                                       security_type)
                 requests_from_tb[request_section].append(request_dict)
         self.__log.debug("Requests from TB: %s", requests_from_tb)
         self.__rpc_requests = requests_from_tb["serverSideRpc"]
