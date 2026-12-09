@@ -616,7 +616,7 @@ class GrpcOpcUaConnector(GwGrpcConnector):
                 full1 = fullpath.replace('\\\\.', '.')
                 # current_node_path = '\\.'.join(char.split(":")[1] for char in current_node.get_path(200000, True))
                 current_node_path = self.get_node_path(current_node)
-                # we are allways the parent
+                # we are always the parent
                 child_node_parent_class = current_node.get_node_class()
                 new_parent = current_node
                 for child_node in current_node.get_children():
