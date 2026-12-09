@@ -99,6 +99,9 @@ fi
 
 # Create the Python virtual environment if not present.
 if [ -f /var/lib/thingsboard_gateway/venv.tar.gz ]; then
+    if [ -x /var/lib/thingsboard_gateway/venv/bin/pip ]; then
+        /var/lib/thingsboard_gateway/venv/bin/pip uninstall -y paho-mqtt || true
+    fi
     echo "Postinst: Extracting virtual environment from venv.tar.gz..."
     tar -xzf /var/lib/thingsboard_gateway/venv.tar.gz -C /var/lib/thingsboard_gateway
     rm -f /var/lib/thingsboard_gateway/venv.tar.gz

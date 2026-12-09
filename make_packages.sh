@@ -103,9 +103,10 @@ if [[ "${2:-}" == "offline-build" ]]; then
   sudo cp -r requirements-full.txt /var/lib/thingsboard_gateway/
   sudo chown -R "$USER":"$USER" /var/lib/thingsboard_gateway
 
-  python3.11 -m venv /var/lib/thingsboard_gateway/venv
+  python3.11 -m venv --clear /var/lib/thingsboard_gateway/venv
   source /var/lib/thingsboard_gateway/venv/bin/activate
   pip install -r requirements-full.txt
+  sudo rm -rf thingsboard_gateway/venv
   sudo cp /var/lib/thingsboard_gateway/venv thingsboard_gateway -r
 
   echo "Building offline package with full requirements..."

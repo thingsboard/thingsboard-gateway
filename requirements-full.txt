@@ -27,7 +27,6 @@ xknx==4.0.0
 pymodbus==3.9.2
 pyserial==3.5
 pyserial-asyncio==0.6
-paho-mqtt==2.1.0
 ocpp==2.1.0
 websockets==17.1
 pyodbc==5.3.0

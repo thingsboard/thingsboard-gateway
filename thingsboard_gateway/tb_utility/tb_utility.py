@@ -292,7 +292,8 @@ class TBUtility:
 
         if prefix != base_prefix:
             if force_install:
-                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version])
+                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version,
+                                     '--timeout', '10', '--retries', '1', '--disable-pip-version-check'])
             elif version.lower() == "upgrade":
                 result = check_call([executable, "-m", "pip", "install", package, "--upgrade"])
             else:
@@ -300,7 +301,8 @@ class TBUtility:
                     result = check_call([executable, "-m", "pip", "install", package + installation_sign + version])
         else:
             if force_install:
-                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version, "--user"])
+                result = check_call([executable, '-m', 'pip', 'install', package + '==' + version, "--user",
+                                     '--timeout', '10', '--retries', '1', '--disable-pip-version-check'])
             elif version.lower() == "upgrade":
                 result = check_call([executable, "-m", "pip", "install", package, "--upgrade", "--user"])
             else:
@@ -370,6 +372,8 @@ class TBUtility:
             TBUtility.install_package(package, required_version, force_install=installed_version is not None)
         except Exception as e:
             if installed_version is None:
+                log.error("Failed to install %s %s, please check access to PyPI (internet connection or proxy): %s",
+                          package, required_version, e)
                 raise
             log.error("Failed to install %s %s, installed version %s will be used: %s",
                       package, required_version, installed_version, e)

@@ -45,16 +45,8 @@ from thingsboard_gateway.connectors.mqtt.constants import (
 )
 from thingsboard_gateway.tb_utility.tb_logger import init_logger
 
-try:
-    from paho.mqtt.client import Client, Properties
-    from paho.mqtt.packettypes import PacketTypes
-except ImportError:
-    print("paho-mqtt library not found")
-    TBUtility.install_package("paho-mqtt", "2.1.0")
-    from paho.mqtt.client import Client, Properties
-    from paho.mqtt.packettypes import PacketTypes
-
-from paho.mqtt.client import MQTTv31, MQTTv311, MQTTv5
+from paho.mqtt.client import Client, Properties, MQTTv31, MQTTv311, MQTTv5
+from paho.mqtt.packettypes import PacketTypes
 
 
 MQTT_VERSIONS = {
