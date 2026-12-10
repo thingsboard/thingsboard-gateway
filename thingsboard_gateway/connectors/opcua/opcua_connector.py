@@ -1175,7 +1175,7 @@ class OpcUaConnector(Connector, Thread):
                 total_successfully_subscribed += successfully_processed
                 total_failed_to_subscribe += len(bad_results)
                 if successfully_processed > 0:
-                    self.__log.info("Succesfully subscribed to batch number %i with %i nodes.", i // batch_size + 1,
+                    self.__log.info("Successfully subscribed to batch number %i with %i nodes.", i // batch_size + 1,
                                     successfully_processed)
                 else:
                     self.__log.warning("Failed to subscribe to batch number %i with %i nodes.", i // batch_size + 1,
@@ -1348,7 +1348,7 @@ class OpcUaConnector(Connector, Thread):
 
                     continue
                 self.__write_node_value(node_id, value, timeout=ON_ATTRIBUTE_UPDATE_DEFAULT_TIMEOUT)
-                self.__log.debug("Successfully proccesed attribute update for device %s with key %s", device.name, key)
+                self.__log.debug("Successfully processed attribute update for device %s with key %s", device.name, key)
 
         except Exception as e:
             self.__log.exception(e)
