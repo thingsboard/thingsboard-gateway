@@ -307,10 +307,8 @@ class OpcUaConnector(Connector, Thread):
                     for device in self.__device_nodes:
                         await device.stop_watchlog_task()
                         self.__log.debug("Recreation status has been set, cleaning existing watchlog tasks for device %s", device.name)
-                    if (self.__client is not None
-                            and self.__client.uaclient.protocol
-                            and self.__client.uaclient.protocol.state == 'open'):
-                        await self.disconnect_if_connected()
+                    if self.__client is not None and self.__client.uaclient.protocol:
+                        await self.__close_previous_client()
                     self.__client = asyncua.Client(url=self.__opcua_url,
                                                    timeout=self.__server_conf.get('timeoutInMillis', 4000) / 1000)
                     self.__log.debug("Recreating client after disconnection")
@@ -448,6 +446,13 @@ class OpcUaConnector(Connector, Thread):
                 await self.__client.disconnect()
             except Exception:
                 pass  # ignore
+
+    async def __close_previous_client(self):
+        self.__connected = False
+        try:
+            await self.__client.disconnect()
+        except Exception as e:
+            self.__log.debug('Previous client of %s could not be disconnected from OPC-UA Server: %r', self.name, e)
 
     def __delete_devices_from_platform(self):
         for device in self.__device_nodes:
@@ -1169,7 +1174,7 @@ class OpcUaConnector(Connector, Thread):
                 total_successfully_subscribed += successfully_processed
                 total_failed_to_subscribe += len(bad_results)
                 if successfully_processed > 0:
-                    self.__log.info("Succesfully subscribed to batch number %i with %i nodes.", i // batch_size + 1,
+                    self.__log.info("Successfully subscribed to batch number %i with %i nodes.", i // batch_size + 1,
                                     successfully_processed)
                 else:
                     self.__log.warning("Failed to subscribe to batch number %i with %i nodes.", i // batch_size + 1,
@@ -1335,7 +1340,7 @@ class OpcUaConnector(Connector, Thread):
 
                     continue
                 self.__write_node_value(node_id, value, timeout=ON_ATTRIBUTE_UPDATE_DEFAULT_TIMEOUT)
-                self.__log.debug("Successfully proccesed attribute update for device %s with key %s", device.name, key)
+                self.__log.debug("Successfully processed attribute update for device %s with key %s", device.name, key)
 
         except Exception as e:
             self.__log.exception(e)

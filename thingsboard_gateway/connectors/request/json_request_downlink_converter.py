@@ -32,11 +32,14 @@ class JsonRequestDownlinkConverter(RequestConverter):
                 attribute_key = list(data["data"].keys())[0]
                 attribute_value = list(data["data"].values())[0]
 
+                request_value_expression = self.__config.get(
+                    "requestValueExpression", '{"${attributeKey}":"${attributeValue}"}')
+
                 result = {
                     "url": self.__config["requestUrlExpression"].replace("${attributeKey}", quote(attribute_key))
                     .replace("${attributeValue}", quote(str(attribute_value)))
                     .replace("${deviceName}", quote(data.get("device", ""))),
-                    "data": self.__config["requestValueExpression"].replace("${attributeKey}", attribute_key)
+                    "data": request_value_expression.replace("${attributeKey}", attribute_key)
                     .replace("${attributeValue}", str(attribute_value))
                     .replace("${deviceName}", quote(data.get("device", ""))),
                 }
@@ -44,20 +47,22 @@ class JsonRequestDownlinkConverter(RequestConverter):
                 request_id = str(data["data"]["id"])
                 method_name = data["data"]["method"]
 
+                request_value_expression = self.__config.get("requestValueExpression", "${params}")
+
                 result = {
                     "url": self.__config["requestUrlExpression"].replace("${requestId}", request_id)
                     .replace("${methodName}", method_name)
                     .replace("${deviceName}", quote(data.get("device", ""))),
-                    "data": self.__config["requestValueExpression"].replace("${requestId}", request_id)
+                    "data": request_value_expression.replace("${requestId}", request_id)
                     .replace("${methodName}", method_name)
                     .replace("${deviceName}", quote(data.get("device", ""))),
                 }
 
             result['url'] = TBUtility.replace_params_tags(result['url'], data)
 
-            data_tags = TBUtility.get_values(config.get('requestValueExpression'), data['data'], 'params',
+            data_tags = TBUtility.get_values(request_value_expression, data['data'], 'params',
                                              get_tag=True)
-            data_values = TBUtility.get_values(config.get('requestValueExpression'), data['data'], 'params',
+            data_values = TBUtility.get_values(request_value_expression, data['data'], 'params',
                                                expression_instead_none=True)
 
             for (tag, value) in zip(data_tags, data_values):

@@ -88,14 +88,17 @@ class RequestConnector(Connector, Thread):
         self.__fill_requests()
 
     def _get_security(self, security_config):
-        security_type = security_config.get("type")
+        security_type = security_config.get("type", "anonymous").lower()
         if security_type == "basic":
             return self._get_basic_auth(security_config), None
         elif security_type == "oauth2":
             return OAuth2ClientCredentialsAuth.from_config(security_config, self._log, self.__ssl_verify), None
         elif security_type == "cert":
             return None, self._get_client_cert(security_config)
+        elif security_type == "anonymous":
+            return None, None
         else:
+            self._log.warning("Unknown security type '%s', anonymous authentication will be used", security_type)
             return None, None
 
     def _get_basic_auth(self, security_config):

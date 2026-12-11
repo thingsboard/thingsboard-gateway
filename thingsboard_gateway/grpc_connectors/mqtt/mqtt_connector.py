@@ -686,7 +686,7 @@ class GrpcMqttConnector(GwGrpcConnector):
 
             timeout = time() * 1000 + rpc_config.get("responseTimeout")
 
-            # Start listenting on the response topic
+            # Start listening on the response topic
             log.info("Subscribing to: %s", expected_response_topic)
             self.__subscribe(expected_response_topic, rpc_config.get("responseTopicQoS", 1))
 
