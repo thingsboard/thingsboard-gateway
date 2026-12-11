@@ -80,8 +80,6 @@ class RequestConnector(Connector, Thread):
         self.daemon = True
         self.__connected = False
         self.__stopped = False
-        self.statistics = {'MessagesReceived': 0,
-                           'MessagesSent': 0}
         self.__requests_in_progress = []
         self.__convert_queue = Queue(1000000)
         self.__attribute_updates = []
@@ -461,6 +459,7 @@ class RequestConnector(Connector, Thread):
             params["data"] = params["data"].encode("utf-8")
         self._log.debug("Sending request to URL: %s with params %s", url, params)
         response = request["request"](**params)
+        StatisticsService.count_connector_message(self.name, stat_parameter_name='connectorMsgsReceived')
 
         return response
 
@@ -468,10 +467,6 @@ class RequestConnector(Connector, Thread):
         try:
             url, converter, data = data
             data_to_send = []
-
-            StatisticsService.count_connector_message(self.name, stat_parameter_name='connectorMsgsReceived')
-            StatisticsService.count_connector_bytes(self.name, data, stat_parameter_name='connectorBytesReceived')
-            self.statistics['MessagesReceived'] = self.statistics['MessagesReceived'] + 1
 
             if isinstance(data, list):
                 for data_item in data:
@@ -502,7 +497,6 @@ class RequestConnector(Connector, Thread):
                 data: ConvertedData = self.__convert_queue.get()
                 if data and (data.attributes_datapoints_count > 0 or data.telemetry_datapoints_count > 0):
                     self.__gateway.send_to_storage(self.get_name(), self.get_id(), data)
-                    self.statistics['MessagesSent'] = self.statistics['MessagesSent'] + 1
 
         except Exception as e:
             self._log.exception(e)
