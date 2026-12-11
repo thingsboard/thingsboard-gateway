@@ -1878,11 +1878,12 @@ class TBGatewayService:
         summary_messages = {"eventsProduced": 0, "eventsSent": 0}
         for connector in self.available_connectors_by_name:
             connector_camel_case = connector.replace(' ', '')
+            connector_statistics = getattr(self.available_connectors_by_name[connector], 'statistics', {})
             telemetry = {
                 (connector_camel_case + ' EventsProduced').replace(' ', ''):
-                    self.available_connectors_by_name[connector].statistics.get('MessagesReceived', 0), # noqa
+                    connector_statistics.get('MessagesReceived', 0),
                 (connector_camel_case + ' EventsSent').replace(' ', ''):
-                    self.available_connectors_by_name[connector].statistics.get('MessagesSent', 0) # noqa
+                    connector_statistics.get('MessagesSent', 0)
             }
             summary_messages['eventsProduced'] += telemetry[
                 str(connector_camel_case + ' EventsProduced').replace(' ', '')]
