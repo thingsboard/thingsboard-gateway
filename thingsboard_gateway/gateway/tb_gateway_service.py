@@ -2011,7 +2011,10 @@ class TBGatewayService:
             device = self.__disconnected_devices.pop(device_name, None)
         if device_name is not None:
             try:
-                self.tb_client.client.gw_disconnect_device(device_name)
+                # The platform closes the device sessions along with the gateway's own connection, and the
+                # client would block the calling thread (a connector's polling loop, for one) until it reconnects.
+                if self.tb_client.client.is_connected():
+                    self.tb_client.client.gw_disconnect_device(device_name)
             except Exception as e:
                 log.error("Error on disconnecting device %s", device_name, exc_info=e)
             if device_name in self.__renamed_devices:
