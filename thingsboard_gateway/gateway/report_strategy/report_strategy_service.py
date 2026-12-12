@@ -175,6 +175,10 @@ class ReportStrategyService:
                     return True
                 return False
             else:
+                if is_telemetry:
+                    # A periodic resend carries the latest read's ts. Set on the record, not through the cache,
+                    # so the ttl still counts from the last change.
+                    report_strategy_data_record.update_ts(ts)
                 return False
         else:
             self._report_strategy_data_cache.put(datapoint_key, data, device_name, device_type,
@@ -233,10 +237,7 @@ class ReportStrategyService:
 
                     data_entry = data_to_report[data_report_key]
                     if report_strategy_data_record.is_telemetry():
-                        # data_entry.add_to_telemetry(TelemetryEntry({key: value}, report_strategy_data_record.get_ts())) # Can be used to keep first ts, instead of overwriting it with current ts # noqa
-                        current_ts = int(time() * 1000)
-                        data_entry.add_to_telemetry(TelemetryEntry({key: value}, current_ts))
-                        report_strategy_data_record.update_ts(current_ts)
+                        data_entry.add_to_telemetry(TelemetryEntry({key: value}, report_strategy_data_record.get_ts()))
 
                         reported_data_length += 1
                     else:
