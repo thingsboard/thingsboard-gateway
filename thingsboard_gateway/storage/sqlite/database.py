@@ -180,12 +180,18 @@ class Database(Thread):
                 if batch:
                     start_writing = monotonic()
 
-                    self.db.execute_many_write(
-                        """INSERT INTO messages (timestamp, message) VALUES (?, ?);""",
-                        batch,
-                    )
+                    try:
+                        self.db.execute_many_write(
+                            """INSERT INTO messages (timestamp, message) VALUES (?, ?);""",
+                            batch,
+                        )
 
-                    self.db.commit()
+                        self.db.commit()
+                    finally:
+                        # Done whether or not the write failed, so unfinished_tasks counts the queued
+                        # events whose write has not ended.
+                        for _ in batch:
+                            self.process_queue.task_done()
 
                     self.__log.trace(
                         "Wrote %d records in %.2f ms, queue size: %d, Avg time per 1 record: %.2f ms",
