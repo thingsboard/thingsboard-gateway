@@ -111,6 +111,8 @@ class TBUtility:
 
     @staticmethod
     def topic_to_regex(topic):
+        if topic.startswith('$share/'):
+            topic = '/'.join(topic.split('/')[2:])
         return re_escape(topic).replace(r'\+', '[^/]+').replace(r'\#', '.+')
 
     @staticmethod
