@@ -34,7 +34,7 @@ class BacnetConfirmationHandlerTestCase(IsolatedAsyncioTestCase):
     request, for example the AbortPDU that bacpypes3 delivers for a request whose task the
     connector cancelled on its own RPC/attribute-update timeout. If the handler stops, every
     following read hangs, Application._requests grows by one entry per poll and, once all 256
-    invoke ids are taken, bacpypes3's Application.request() spins forever on one CPU core.
+    invoke ids are taken, every new request to that controller is refused.
     """
 
     async def asyncSetUp(self):
@@ -87,7 +87,7 @@ class BacnetConfirmationHandlerTestCase(IsolatedAsyncioTestCase):
         )
 
     async def _assert_requests_are_still_resolved(self):
-        # A new request to the silent controller must come back as "no-response" and be removed
+        # A new request to the silent controller must come back as an abort and be removed
         # from the pending list. Both only happen while the confirmation handler is running.
         with self.assertRaises(AbortPDU):
             await wait_for(self.application.request(self._read_request()), timeout=2)

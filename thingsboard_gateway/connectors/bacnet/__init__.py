@@ -14,4 +14,4 @@
 
 from thingsboard_gateway.tb_utility.tb_utility import TBUtility
 
-TBUtility.install_package_version('bacpypes3', '0.0.110')
+TBUtility.install_package_version('bacpypes3', '0.2.2')
