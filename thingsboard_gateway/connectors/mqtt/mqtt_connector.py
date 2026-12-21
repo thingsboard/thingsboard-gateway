@@ -472,13 +472,7 @@ class MqttConnector(Connector, Thread):
                                          mapping["topicFilter"])
 
                     # Setup regexp topic acceptance list ---------------------------------------------------------------
-                    # Check if topic is shared subscription type
-                    # (an exception is aws topics that do not support shared subscription)
-                    regex_topic = mapping["topicFilter"]
-                    if not regex_topic.startswith('$aws') and regex_topic.startswith('$'):
-                        regex_topic = '/'.join(regex_topic.split('/')[2:])
-                    else:
-                        regex_topic = TBUtility.topic_to_regex(regex_topic)
+                    regex_topic = TBUtility.topic_to_regex(mapping["topicFilter"])
 
                     # There may be more than one converter per topic, so I'm using vectors
                     if not self.__mapping_sub_topics.get(regex_topic):
