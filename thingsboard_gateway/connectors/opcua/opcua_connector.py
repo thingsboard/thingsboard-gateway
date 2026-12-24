@@ -233,7 +233,9 @@ class OpcUaConnector(Connector, Thread):
             subscription_id = device.nodes_data_change_subscriptions.get(node_obj.nodeid, {}).get('subscription')
             if subscription_id is not None:
                 try:
-                    await device.subscription.unsubscribe(subscription_id)
+                    if (device.subscription.server.protocol is not None
+                            and device.subscription.server.protocol.state == 'open'):
+                        await device.subscription.unsubscribe(subscription_id)
 
                 except ConnectionError:
                     self.__log.debug("Client is not connected, cannot delete subscription.")
@@ -252,12 +254,10 @@ class OpcUaConnector(Connector, Thread):
                         await self.__unsubscribe_from_node(device, node)
 
             if ((device_name is None or device.name == device_name) and device.subscription is not None
-                    and self.__client.uaclient.protocol is not None
-                    and self.__client.uaclient.protocol.state == 'open'):
+                    and device.subscription.server.protocol is not None
+                    and device.subscription.server.protocol.state == 'open'):
                 try:
                     await device.subscription.delete()
-                except AttributeError:
-                    self.__log.debug('Subscription already deleted')
                 except BadSubscriptionIdInvalid:
                     self.__log.debug('Subscription already deleted')
                 except ConnectionError:
