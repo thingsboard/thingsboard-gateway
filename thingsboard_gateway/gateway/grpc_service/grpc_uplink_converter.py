@@ -38,7 +38,7 @@ class GrpcUplinkConverter(Converter):
                 log.error("[GRPC] unknown uplink message descriptor: %r", data.DESCRIPTOR)
                 return {}
         except Exception as e:
-            log.exception("[GRPC] ", e)
+            log.exception("[GRPC] %s", e)
             return {}
 
     @staticmethod

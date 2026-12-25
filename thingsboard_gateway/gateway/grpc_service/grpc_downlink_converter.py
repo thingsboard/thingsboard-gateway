@@ -44,7 +44,7 @@ class GrpcDownlinkConverter(Converter):
                 self.__conversion_methods[message_type](basic_msg, msg, additional_message)
             return basic_msg
         except Exception as e:
-            log.exception("[GRPC] ", e)
+            log.exception("[GRPC] %s", e)
             return None
 
     @staticmethod
