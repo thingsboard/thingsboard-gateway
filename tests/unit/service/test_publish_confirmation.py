@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 
 from paho.mqtt.client import MQTTMessageInfo, MQTT_ERR_NO_CONN
 from tb_device_mqtt import TBPublishInfo
-from thingsboard_gateway.gateway import tb_gateway_service as service
+from thingsboard_gateway.gateway import tb_client, tb_gateway_service as service
 from thingsboard_gateway.storage.memory.memory_event_storage import MemoryEventStorage
 
 
@@ -55,7 +55,7 @@ class TestPublishConfirmation(TestCase):
         info.rc = MQTT_ERR_NO_CONN
         self.assertFalse(self.confirm(info))
 
-    def check_storage(self, acknowledged):
+    def gateway_with_stored_event(self, event, acknowledged=False):
         gateway = service.TBGatewayService.__new__(service.TBGatewayService)
         gateway.stopped = False
         gateway.stop_event = Event()
@@ -66,15 +66,21 @@ class TestPublishConfirmation(TestCase):
         gateway._TBGatewayService__rpc_reply_sent = False
         gateway._TBGatewayService__latency_debug_mode = False
         gateway._TBGatewayService__renamed_devices = {}
-        gateway.tb_client = Mock()
-        gateway.tb_client.is_connected.return_value = True
-        gateway.tb_client.client.quality_of_service = 1
-        gateway.tb_client.client.gw_send_telemetry.return_value = TBPublishInfo(
-            self.message(acknowledged=acknowledged))
+        gateway.tb_client = self.connected_client(acknowledged=acknowledged)
+        gateway._event_storage = MemoryEventStorage({}, logging.getLogger(__name__), gateway.stop_event)
+        self.assertTrue(gateway._event_storage.put(event))
+        return gateway
+
+    def connected_client(self, acknowledged=False, fail_on_puback_error=False):
+        client = Mock(fail_on_puback_error=fail_on_puback_error)
+        client.is_connected.return_value = True
+        client.client.quality_of_service = 1
+        client.client.gw_send_telemetry.return_value = TBPublishInfo(self.message(acknowledged=acknowledged))
+        return client
+
+    def check_storage(self, acknowledged):
         event = '{"deviceName":"meter","telemetry":[{"ts":1,"values":{"voltage":24}}]}'
-        storage = MemoryEventStorage({}, logging.getLogger(__name__), gateway.stop_event)
-        gateway._event_storage = storage
-        self.assertTrue(storage.put(event))
+        gateway = self.gateway_with_stored_event(event, acknowledged)
         handle = gateway._TBGatewayService__handle_published_events
 
         def finish_iteration():
@@ -88,13 +94,53 @@ class TestPublishConfirmation(TestCase):
             with patch.object(gateway, '_TBGatewayService__handle_published_events', finish_iteration):
                 gateway._TBGatewayService__read_data_from_storage()
         gateway.tb_client.client.gw_send_telemetry.assert_called_once()
-        self.assertEqual(storage.get_event_pack(), [] if acknowledged else [event])
+        self.assertEqual(gateway._event_storage.get_event_pack(), [] if acknowledged else [event])
 
     def test_storage_retains_unacknowledged_telemetry(self):
         self.check_storage(False)
 
     def test_storage_releases_acknowledged_telemetry(self):
         self.check_storage(True)
+
+    def test_failed_pack_is_resent_after_a_pause_only_with_the_option_on(self):
+        event = '{"deviceName":"meter","telemetry":[{"ts":1,"values":{"voltage":24}}]}'
+        gateway = self.gateway_with_stored_event(event)
+        gateway.stop_event = Mock()
+        # Remote configuration can replace the client while the send loop is running.
+        clients = [self.connected_client(fail_on_puback_error=enabled) for enabled in (False, True, False)]
+        pauses_before_attempt = []
+
+        def fail():
+            pauses_before_attempt.append(gateway.stop_event.wait.call_count)
+            gateway.tb_client = clients[len(pauses_before_attempt) - 1]
+            gateway.stopped = len(pauses_before_attempt) == len(clients)
+            return False
+
+        with patch.object(gateway, '_TBGatewayService__handle_published_events', fail):
+            gateway._TBGatewayService__read_data_from_storage()
+
+        self.assertEqual(pauses_before_attempt, [0, 0, 1])
+        gateway.stop_event.wait.assert_called_once_with(1)
+        self.assertEqual(gateway._event_storage.get_event_pack(), [event])
+
+    def test_refusal_option_reaches_the_mqtt_client_only_as_a_boolean(self):
+        for option, expected, warnings in (({}, False, 0), ({'failOnPubackError': False}, False, 0),
+                                           ({'failOnPubackError': True}, True, 0),
+                                           ({'failOnPubackError': 'true'}, False, 1),
+                                           ({'failOnPubackError': 1}, False, 1),
+                                           ({'failOnPubackError': None}, False, 1)):
+            config = {'host': '127.0.0.1', 'security': {'accessToken': 'token'}, 'rateLimits': '10:1', **option}
+            logger = Mock()
+            with self.subTest(option=option), \
+                    patch.object(tb_client, 'TBGatewayMqttClient', autospec=True) as mqtt_client, \
+                    patch.object(tb_client.TBClient, 'start'):
+                mqtt_client.return_value._client = Mock()
+                client = tb_client.TBClient(config, '', logger)
+                passed = mqtt_client.call_args.kwargs
+                self.assertIs(passed['fail_on_puback_error'], expected)
+                self.assertIn('10:1', passed.values())
+                self.assertIs(client.fail_on_puback_error, expected)
+                self.assertEqual(logger.warning.call_count, warnings)
 
     def test_confirmation_waits_for_a_real_loopback_puback(self):
         import socket
