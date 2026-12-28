@@ -20,6 +20,7 @@ import multiprocessing.managers
 import os.path
 import subprocess
 from copy import deepcopy
+from functools import partial
 from os import execv, listdir, path, pathsep, stat, system
 from platform import system as platform_system
 from queue import SimpleQueue, Empty
@@ -54,6 +55,7 @@ from thingsboard_gateway.gateway.statistics.decorators import CountMessage, Coll
 from thingsboard_gateway.gateway.statistics.statistics_service import StatisticsService
 from thingsboard_gateway.gateway.tb_client import TBClient
 from thingsboard_gateway.storage.file.file_event_storage import FileEventStorage
+from thingsboard_gateway.storage.hybrid.hybrid_event_storage import HybridEventStorage
 from thingsboard_gateway.storage.memory.memory_event_storage import MemoryEventStorage
 from thingsboard_gateway.storage.sqlite.sqlite_event_storage import SQLiteEventStorage
 from thingsboard_gateway.tb_utility.tb_gateway_remote_configurator import RemoteConfigurator
@@ -348,6 +350,8 @@ class TBGatewayService:
             "memory": MemoryEventStorage,
             "file": FileEventStorage,
             "sqlite": SQLiteEventStorage,
+            "hybrid": partial(HybridEventStorage,
+                              is_connected=lambda: self.tb_client is not None and self.tb_client.is_connected()),
         }
         self.__gateway_rpc_methods = {
             "ping": self.__rpc_ping,
