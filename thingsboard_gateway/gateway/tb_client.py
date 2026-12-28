@@ -70,6 +70,7 @@ class TBClient(threading.Thread):
         self.__proxy_host = config.get("proxy_host", None)
         self.__proxy_port = config.get("proxy_port", None)
         self.__default_quality_of_service = config.get("qos", 1)
+        self.__fail_on_puback_error = self.__get_fail_on_puback_error()
         self.__min_reconnect_delay = 1
         self.client: Union[TBGatewayMqttClient, None] = None
         self.__ca_cert = None
@@ -237,14 +238,11 @@ class TBClient(threading.Thread):
 
         rate_limits_config = self.__get_rate_limit_config()
 
-        if rate_limits_config:
-            self.client = TBGatewayMqttClient(self.__host, self.__port, self.__username, self.__password, self,
-                                              quality_of_service=self.__default_quality_of_service,
-                                              client_id=self.__client_id, **rate_limits_config)
-        else:
-            self.client = TBGatewayMqttClient(self.__host, self.__port, self.__username, self.__password, self,
-                                              quality_of_service=self.__default_quality_of_service,
-                                              client_id=self.__client_id)
+        self.client = TBGatewayMqttClient(self.__host, self.__port, self.__username, self.__password, self,
+                                          quality_of_service=self.__default_quality_of_service,
+                                          client_id=self.__client_id,
+                                          fail_on_puback_error=self.__fail_on_puback_error,
+                                          **rate_limits_config)
 
         self.__ca_cert = self.__get_path_to_cert(credentials.get("caCert")) \
             if credentials.get("caCert") is not None else None
@@ -287,6 +285,13 @@ class TBClient(threading.Thread):
                 self.client._client.proxy_set(proxy_type=socks.HTTP, proxy_addr=self.__proxy_host, proxy_port=self.__proxy_port)
             else:
                 self.client._client.proxy_set(proxy_type=socks.HTTP, proxy_addr=self.__proxy_host)
+
+    def __get_fail_on_puback_error(self):
+        value = self.__config.get('failOnPubackError', False)
+        if not isinstance(value, bool):
+            self.__logger.warning('failOnPubackError must be true or false, got %r. Using false.', value)
+            return False
+        return value
 
     def __get_rate_limit_config(self):
         rate_limits_config = {}
@@ -565,6 +570,10 @@ class TBClient(threading.Thread):
     @property
     def config(self):
         return self.__config
+
+    @property
+    def fail_on_puback_error(self):
+        return self.__fail_on_puback_error
 
     def is_stopped(self):
         return self.__stopped

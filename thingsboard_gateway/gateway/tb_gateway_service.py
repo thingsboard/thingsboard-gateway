@@ -1526,6 +1526,10 @@ class TBGatewayService:
 
                             success = self.__handle_published_events()
 
+                            if not success and self.tb_client.fail_on_puback_error:
+                                # A refusal arrives without the PUBACK timeout, so pace the resend.
+                                self.stop_event.wait(1)
+
                             if success and self.tb_client.is_connected():
                                 self._event_storage.event_pack_processing_done()
                                 del devices_data_in_event_pack
