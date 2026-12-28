@@ -148,7 +148,7 @@ class TBGRPCServerManager(Thread):
             elif isinstance(outgoing_message, FromServiceMessage):
                 self.__grpc_server.write(session_id, outgoing_message)
         except ValueError as e:
-            log.error("Received unknown GRPC message!", e)
+            log.error("Received unknown GRPC message: %s", e)
 
     def write(self, connector_name, connector_id, msg: FromServiceMessage, session_id=None):
         log.debug("[GRPC] outgoing message: %s", msg)
