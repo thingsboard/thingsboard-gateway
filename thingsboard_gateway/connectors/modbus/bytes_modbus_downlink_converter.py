@@ -70,6 +70,8 @@ class BytesModbusDownlinkConverter(ModbusConverter):
                     builder_functions["bits"]([int(x) for x in value])
                 else:
                     builder_functions["bits"]([int(x) for x in bin(value)[2:]])
+            elif config.function_code == 15:
+                return [bool(int(value))]
             else:
                 return int(value).to_bytes(1, byteorder='big')
         elif lower_type in ["string"]:
@@ -108,6 +110,9 @@ class BytesModbusDownlinkConverter(ModbusConverter):
             if function_code == 5:
                 if isinstance(builder, list):
                     builder = builder[0]
+            elif function_code in (15, 16) and lower_type in ("coil", "coils", "bit", "bits", "string"):
+                # The builder pads coils to 16, writing the padding would clear the coils after the configured ones.
+                builder = builder[:config.objects_count]
             else:
                 if variable_size <= 16:
                     if isinstance(builder, list) and len(builder) not in (8, 16, 32, 64):
