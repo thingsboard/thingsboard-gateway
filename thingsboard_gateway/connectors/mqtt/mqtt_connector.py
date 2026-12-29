@@ -485,7 +485,7 @@ class MqttConnector(Connector, Thread):
 
                     self.__log.info('Connector "%s" subscribe to %s',
                                     self.get_name(),
-                                    TBUtility.regex_to_topic(regex_topic))
+                                    mapping["topicFilter"])
 
                 except Exception as e:
                     self.__log.exception(e)
@@ -619,6 +619,16 @@ class MqttConnector(Connector, Thread):
 
                 content = None
 
+                # Check if message topic exists in RPC handlers --------------------------------------------------------
+                # The gateway is expecting for this message => no wildcards here, the topic must be evaluated as is
+
+                response_queue = self.__rpc_requests_in_progress.pop(message.topic, None)
+                if response_queue is not None:
+                    content = message.payload.decode('utf-8').replace("'", '"')
+                    self.__log.info("RPC response arrived. Forwarding it to thingsboard.")
+                    response_queue.put(content)
+                    continue
+
                 # Check if message topic exists in mappings "i.e., I'm posting telemetry/attributes" -------------------
                 topic_handlers = [regex for regex in self.__mapping_sub_topics if fullmatch(regex, message.topic)]
 
@@ -678,16 +688,6 @@ class MqttConnector(Connector, Thread):
                     self.__log.debug("Error", exc_info=True)
                     continue
 
-                # Check if message topic exists in RPC handlers --------------------------------------------------------
-                # The gateway is expecting for this message => no wildcards here, the topic must be evaluated as is
-
-                response_queue = self.__rpc_requests_in_progress.pop(message.topic, None)
-                if response_queue is not None:
-                    content = message.payload.decode('utf-8').replace("'", '"')
-                    self.__log.info("RPC response arrived. Forwarding it to thingsboard.")
-                    response_queue.put(content)
-                    continue
-
                 self.__log.debug("Received message to topic \"%s\" with unknown interpreter data: \n\n\"%s\"",
                                  message.topic,
                                  content)
@@ -704,7 +704,7 @@ class MqttConnector(Connector, Thread):
             handler = self.__connect_requests_sub_topics[regex]
             found_device_name, found_device_type = self.__resolve_device_name(handler, message.topic, content)
 
-            if found_device_name is None:
+            if found_device_name in (None, ''):
                 self.__log.error("Device name missing from connection request")
                 continue
 
@@ -723,7 +723,7 @@ class MqttConnector(Connector, Thread):
             handler = self.__disconnect_requests_sub_topics[regex]
             found_device_name, found_device_type = self.__resolve_device_name(handler, message.topic, content)
 
-            if found_device_name is None:
+            if found_device_name in (None, ''):
                 self.__log.error("Device name missing from disconnection request")
                 continue
 
@@ -749,7 +749,7 @@ class MqttConnector(Connector, Thread):
                 handler = self.__attribute_requests_sub_topics[regex]
                 found_device_name, _ = self.__resolve_device_name(handler, message.topic, content)
 
-                if found_device_name is None:
+                if found_device_name in (None, ''):
                     self.__log.error("Device name missing from attribute request")
                     continue
                 found_attribute_names = self.__extract_requested_arguments_names(handler, message.topic, content)

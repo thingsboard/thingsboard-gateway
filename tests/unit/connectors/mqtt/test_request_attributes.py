@@ -165,6 +165,24 @@ class MqttOnAttributeRequestsTest(MqttBaseTest):
         self.connector._MqttConnector__gateway.tb_client.client.gw_request_client_attributes.assert_not_called()
         self.connector._client.publish.assert_not_called()
 
+    def test_empty_device_name_logs_error_and_skips_request(self):
+        self.connector._MqttConnector__attribute_requests_sub_topics = {
+            'v1/devices/me/attributes/request': self.single_attr_handler
+        }
+        logger = logging.getLogger("tb.mqtt.connector.test")
+        self.connector._MqttConnector__log = logger
+
+        self.message.payload = b'{"serialNumber":"","versionAttribute":"firmwareVersion2"}'
+
+        with self.assertLogs("tb.mqtt.connector.test", level="ERROR") as cm:
+            handled, _ = self.connector._MqttConnector__process_attribute_request(self.message, None)
+
+        self.assertTrue(handled)
+        self.assertIn("Device name missing", "\n".join(cm.output))
+
+        self.connector._MqttConnector__gateway.tb_client.client.gw_request_shared_attributes.assert_not_called()
+        self.connector._MqttConnector__gateway.tb_client.client.gw_request_client_attributes.assert_not_called()
+
     def test_missing_attributes_logs_error_and_skips_request(self):
         self.connector._MqttConnector__attribute_requests_sub_topics = {
             'v1/devices/me/attributes/request': self.single_attr_handler

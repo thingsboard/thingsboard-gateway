@@ -88,6 +88,38 @@ class MqttOnConnectRequestTest(MqttBaseTest):
         self.assertIn("Device name missing from connection request", "\n".join(cm.output))
         self.connector._MqttConnector__gateway.add_device.assert_not_called()
 
+    def test_connect_request_with_zero_device_name_from_nested_key(self):
+        self.payload_connect_handler['deviceInfo']['deviceNameExpression'] = '${device.id}'
+        self.connector._MqttConnector__connect_requests_sub_topics = {
+            'sensor/connect': self.payload_connect_handler
+        }
+        self.message.topic = 'sensor/connect'
+        self.message.payload = b'{"device":{"id":0}}'
+
+        handled, _ = self.connector._MqttConnector__process_connect(self.message, None)
+
+        self.assertTrue(handled)
+        self.connector._MqttConnector__gateway.add_device.assert_called_once()
+        args, _ = self.connector._MqttConnector__gateway.add_device.call_args
+        self.assertEqual(args[0], 0)
+
+    def test_connect_request_logs_error_when_device_name_from_topic_is_empty(self):
+        self.payload_connect_handler = self.convert_json(
+            path.join(self.CONFIG_PATH, 'connect_requests/on_connect_mqtt_config_topic_device_section.json')
+        )
+        self.connector._MqttConnector__connect_requests_sub_topics = {
+            'sensor/[^/]*/connect': self.payload_connect_handler
+        }
+        self.message.topic = 'sensor//connect'
+        self.message.payload = b''
+
+        with self.assertLogs("tb.mqtt.connector.test", level="ERROR") as cm:
+            handled, _ = self.connector._MqttConnector__process_connect(self.message, None)
+
+        self.assertTrue(handled)
+        self.assertIn("Device name missing from connection request", "\n".join(cm.output))
+        self.connector._MqttConnector__gateway.add_device.assert_not_called()
+
     def test_connect_request_returns_false_when_no_handler_matches(self):
         self.connector._MqttConnector__connect_requests_sub_topics = {
             'other/topic': self.payload_connect_handler
