@@ -19,7 +19,7 @@ tb-mqtt-client==1.13.14
 service-identity==26.1.0
 psutil==7.2.2
 cryptography==50.0.2
-bacpypes3==0.0.110
+bacpypes3==0.2.2
 bleak==3.0.2
 python-can[multicast]==4.6.1
 msgpack
