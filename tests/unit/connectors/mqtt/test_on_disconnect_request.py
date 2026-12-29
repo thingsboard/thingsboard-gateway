@@ -87,6 +87,24 @@ class MqttOnDisconnectRequestTest(MqttBaseTest):
         self.assertIn("Device name missing from disconnection request", "\n".join(cm.output))
         self.connector._MqttConnector__gateway.del_device.assert_not_called()
 
+    def test_disconnect_request_logs_error_when_device_name_from_topic_is_empty(self):
+        self.payload_disconnect_handler = self.convert_json(
+            path.join(self.CONFIG_PATH, 'disconnect_requests/on_disconnect_request_mqtt_config_topic_section.json')
+        )
+        self.connector._MqttConnector__disconnect_requests_sub_topics = {
+            'sensor/[^/]*/disconnect': self.payload_disconnect_handler
+        }
+        self.message.topic = 'sensor//disconnect'
+        self.message.payload = b''
+        self.connector._MqttConnector__gateway.get_devices.return_value = {""}
+
+        with self.assertLogs("tb.mqtt.connector.test", level="ERROR") as cm:
+            handled, _ = self.connector._MqttConnector__process_disconnect(self.message, None)
+
+        self.assertTrue(handled)
+        self.assertIn("Device name missing from disconnection request", "\n".join(cm.output))
+        self.connector._MqttConnector__gateway.del_device.assert_not_called()
+
     def test_disconnect_request_logs_info_when_device_was_not_connected(self):
         self.connector._MqttConnector__disconnect_requests_sub_topics = {
             'sensor/disconnect': self.payload_disconnect_handler

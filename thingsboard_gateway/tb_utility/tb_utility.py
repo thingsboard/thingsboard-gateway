@@ -77,7 +77,7 @@ class TBUtility:
 
         errors = []
         if isinstance(data, ConvertedData):
-            if data.device_name is None:
+            if not data.device_name:
                 errors.append('deviceName is empty')
             if not data.telemetry and not data.attributes:
                 errors.append('No telemetry and attributes')
@@ -113,7 +113,12 @@ class TBUtility:
     def topic_to_regex(topic):
         if topic.startswith('$share/'):
             topic = '/'.join(topic.split('/')[2:])
-        return re_escape(topic).replace(r'\+', '[^/]+').replace(r'\#', '.+')
+        regex = re_escape(topic).replace(r'\+', '[^/]*')
+        if regex == r'\#':
+            return '.*'
+        if regex.endswith(r'/\#'):
+            return regex[:-3] + '(?:/.*)?'
+        return regex
 
     @staticmethod
     def regex_to_topic(regex):
